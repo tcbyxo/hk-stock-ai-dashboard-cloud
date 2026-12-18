@@ -1,0 +1,38 @@
+[theme]
+base = "dark"
+primaryColor = "#3B82F6"
+backgroundColor = "#070B14"
+secondaryBackgroundColor = "#0F172A"
+textColor = "#E2E8F0"
+borderColor = "#1E293B"
+linkColor = "#38BDF8"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseRadius = "12px"
+buttonRadius = "full"
+metricValueFontWeight = 700
+paddingTop = "1.2rem"
+paddingBottom = "2rem"
+chartCategoricalColors = ["#38BDF8", "#A855F7", "#22C55E", "#F59E0B", "#EF4444", "#06B6D4", "#EC4899"]
+dataframeBorderColor = "#1E293B"
+dataframeHeaderBackgroundColor = "#111C33"
+dataframeHeaderTextColor = "#E2E8F0"
+
+[theme.sidebar]
+backgroundColor = "#0B1120"
+secondaryBackgroundColor = "#111B30"
+codeBackgroundColor = "#111B30"
+codeTextColor = "#E2E8F0"
+textColor = "#E2E8F0"
+borderColor = "#1E293B"
+primaryColor = "#3B82F6"
+linkColor = "#38BDF8"
+paddingTop = "0.75rem"
+paddingBottom = "1.5rem"
+
+[server]
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false

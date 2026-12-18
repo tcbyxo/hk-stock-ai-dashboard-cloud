@@ -1,0 +1,47 @@
+name: HK Stock Cloud Analysis
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mon-Fri 09:00 HKT (01:00 UTC) - Pre-market
+    - cron: "0 1 * * 1-5"
+    # Mon-Fri 12:30 HKT (04:30 UTC) - Midday break
+    - cron: "30 4 * * 1-5"
+    # Mon-Fri 16:30 HKT (08:30 UTC) - Post-market close
+    - cron: "30 8 * * 1-5"
+
+permissions:
+  contents: write
+
+jobs:
+  run-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate HK Stock Cloud Report
+        run: python cloud_report.py
+
+      - name: Commit updated reports
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/latest_report.json reports/latest_summary.md
+          if git diff --cached --quiet; then
+            echo "No report changes to commit."
+          else
+            git commit -m "chore: update HK stock cloud report ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          fi
