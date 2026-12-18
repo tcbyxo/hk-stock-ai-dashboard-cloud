@@ -7,14 +7,17 @@ Research and educational tool only. Not investment advice.
 """
 from __future__ import annotations
 
+import html
 import json
 import math
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+import requests
 import yfinance as yf
 from sklearn.metrics import accuracy_score
 
@@ -294,6 +297,113 @@ def build_markdown_summary(report: dict[str, Any]) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+def build_telegram_html(report: dict[str, Any]) -> str:
+    """Format a concise, mobile-friendly Hong Kong Traditional Chinese Telegram HTML brief."""
+    esc = html.escape
+    lines = [
+        "<b>📈 港股雲端定時簡報</b>",
+        f"🕒 <code>{esc(report['generated_at_hkt'])}</code>",
+        "",
+    ]
+
+    indices = report.get("hk_indices") or []
+    if indices:
+        lines.append("<b>🌐 大市主要指數</b>")
+        for idx in indices:
+            chg_pct = idx.get("change_pct", 0.0)
+            arrow = "🔴" if chg_pct > 0 else ("🟢" if chg_pct < 0 else "⚪")
+            lines.append(
+                f"{arrow} {esc(idx['name'])}：<b>{idx['price']:,.2f}</b> ({chg_pct:+.2f}%)"
+            )
+        lines.append("")
+
+    lines.append("<b>⭐ 自選股重點</b>")
+    for s in report.get("stocks", []):
+        lq = s.get("live_quote") or {}
+        ds = s.get("daily_summary") or {}
+        to = s.get("technical_outlook") or {}
+        ml = s.get("ml_1d") or {}
+
+        price = lq.get("price") if lq.get("price") is not None else ds.get("close")
+        chg = lq.get("change_pct") if lq.get("change_pct") is not None else ds.get("change_1d_pct")
+        price_str = f"{price:.3f}" if isinstance(price, (int, float)) else "N/A"
+        chg_str = f"{chg:+.2f}%" if isinstance(chg, (int, float)) else "N/A"
+        direction = (to.get("direction") or "N/A").split("（")[0]
+        score = to.get("score")
+        score_str = f"{score:+d}" if isinstance(score, int) else "N/A"
+        ml_p = ml.get("up_probability_pct")
+        ml_str = f"{ml_p:.1f}%" if isinstance(ml_p, (int, float)) else "樣本不足"
+        candle = to.get("latest_candle") or "-"
+        streak = to.get("streak") or ""
+        candle_str = f"{candle}（{streak}）" if streak else candle
+
+        lines.append(
+            f"• <b>{esc(s['ticker'])} {esc(s['name'])}</b>：<code>{price_str}</code> ({chg_str})"
+        )
+        lines.append(
+            f"  趨向：{esc(direction)} (評分 {score_str})｜ML 升機率：{ml_str}"
+        )
+        lines.append(f"  陰陽燭：{esc(candle_str)}")
+
+        news_items = s.get("news") or []
+        if news_items and news_items[0].get("title"):
+            top_news = news_items[0]["title"]
+            if len(top_news) > 70:
+                top_news = top_news[:67] + "..."
+            lines.append(f"  📰 {esc(top_news)}")
+        lines.append("")
+
+    dashboard_url = os.getenv("DASHBOARD_URL", "").strip()
+    if dashboard_url:
+        lines.append(f"🔗 <a href=\"{esc(dashboard_url)}\">打開雲端互動儀表板</a>")
+    lines.append(
+        "📄 <a href=\"https://github.com/tcbyxo/hk-stock-ai-dashboard-cloud/blob/main/reports/latest_summary.md\">檢視完整 Markdown 報告</a>"
+    )
+    lines.append("<i>* 僅作數據研究用途，非投資建議</i>")
+    return "\n".join(lines).strip()
+
+
+def send_telegram_notification(report: dict[str, Any]) -> None:
+    """Send report summary via Telegram Bot API if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set."""
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        print("Telegram push skipped (TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not configured).")
+        return
+
+    text = build_telegram_html(report)
+    # Split into chunks <= 4000 chars on line boundaries if needed
+    chunks: list[str] = []
+    cur: list[str] = []
+    cur_len = 0
+    for line in text.splitlines():
+        if cur and cur_len + len(line) + 1 > 4000:
+            chunks.append("\n".join(cur))
+            cur = [line]
+            cur_len = len(line)
+        else:
+            cur.append(line)
+            cur_len += len(line) + 1
+    if cur:
+        chunks.append("\n".join(cur))
+
+    api_url = f"https://api.telegram.org/bot{token}/sendMessage"
+    for idx, chunk in enumerate(chunks, start=1):
+        resp = requests.post(
+            api_url,
+            json={
+                "chat_id": chat_id,
+                "text": chunk,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            },
+            timeout=20,
+        )
+        if not resp.ok:
+            raise RuntimeError(f"Telegram API error (part {idx}/{len(chunks)}): {resp.status_code} {resp.text[:300]}")
+    print(f"Telegram notification sent successfully ({len(chunks)} message(s)).")
+
+
 def main() -> None:
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     now_hkt = datetime.now(HK_TZ)
@@ -332,6 +442,8 @@ def main() -> None:
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     md_path.write_text(build_markdown_summary(report), encoding="utf-8")
     print(f"Cloud report generated successfully: {len(stocks_results)} stocks -> {json_path}")
+
+    send_telegram_notification(report)
 
 
 if __name__ == "__main__":

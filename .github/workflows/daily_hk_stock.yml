@@ -3,12 +3,14 @@ name: HK Stock Cloud Analysis
 on:
   workflow_dispatch:
   schedule:
-    # Mon-Fri 09:00 HKT (01:00 UTC) - Pre-market
-    - cron: "0 1 * * 1-5"
+    # Mon-Fri 09:15 HKT (01:15 UTC) - Pre-market
+    - cron: "15 1 * * 1-5"
+    # Mon-Fri 09:30 HKT (01:30 UTC) - Market open
+    - cron: "30 1 * * 1-5"
     # Mon-Fri 12:30 HKT (04:30 UTC) - Midday break
     - cron: "30 4 * * 1-5"
-    # Mon-Fri 16:30 HKT (08:30 UTC) - Post-market close
-    - cron: "30 8 * * 1-5"
+    # Mon-Fri 16:45 HKT (08:45 UTC) - Post-market close
+    - cron: "45 8 * * 1-5"
 
 permissions:
   contents: write
@@ -31,7 +33,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Generate HK Stock Cloud Report
+      - name: Generate HK Stock Cloud Report & Send Telegram Push
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
         run: python cloud_report.py
 
       - name: Commit updated reports
