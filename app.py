@@ -53,8 +53,23 @@ st.set_page_config(
     page_title="港股陰陽燭與 AI 走勢分析 Dashboard（雲端版）",
     page_icon="📈",
     layout="wide",
+    initial_sidebar_state="auto",
 )
-apply_luxury_theme()
+
+# Resolve device view mode (URL query param ?view=mobile|ipad|desktop supported)
+_VIEW_LABELS = {
+    "desktop": "🖥️ 桌面 / 自動",
+    "ipad": "📲 iPad 平板",
+    "mobile": "📱 手機介面",
+}
+_LABEL_TO_VIEW = {v: k for k, v in _VIEW_LABELS.items()}
+if "device_view_mode" not in st.session_state:
+    _qp_view = str(st.query_params.get("view", "desktop")).strip().lower()
+    st.session_state["device_view_mode"] = (
+        _VIEW_LABELS[_qp_view] if _qp_view in _VIEW_LABELS else _VIEW_LABELS["desktop"]
+    )
+_device_mode = _LABEL_TO_VIEW.get(st.session_state.get("device_view_mode", ""), "desktop")
+apply_luxury_theme(device_mode=_device_mode)
 
 
 def _load_latest_cloud_report_meta() -> dict | None:
@@ -93,15 +108,28 @@ def _remove_from_my_watchlist(t: str) -> None:
 
 # ============================ Header & Sidebar ============================
 
-st.title("📈 港股陰陽燭與 AI 走勢分析 Dashboard（雲端版）")
+_hdr_l, _hdr_r = st.columns([3, 2], vertical_alignment="bottom")
+with _hdr_l:
+    st.title("📈 港股陰陽燭與 AI 走勢分析 Dashboard（雲端版）")
+with _hdr_r:
+    _picked_label = st.segmented_control(
+        "顯示介面版本",
+        list(_VIEW_LABELS.values()),
+        key="device_view_mode",
+    ) or _VIEW_LABELS["desktop"]
+    _new_mode = _LABEL_TO_VIEW.get(_picked_label, "desktop")
+    if _new_mode != _device_mode:
+        st.query_params["view"] = _new_mode
+        st.rerun()
+
 _cloud_meta = _load_latest_cloud_report_meta()
 if _cloud_meta and _cloud_meta.get("generated_at_hkt"):
     st.caption(
         f"☁️ 雲端定時報告最後更新：`{_cloud_meta['generated_at_hkt']}` · "
-        "免費即市報價 · 陰陽燭位分析 · 多圖表技術指標 · Walk-forward 驗證 — **研究用途，非投資建議**"
+        "支援 **桌面 / iPad / 手機** 響應式介面 — **研究用途，非投資建議**"
     )
 else:
-    st.caption("☁️ 雲端版 · 免費即市報價 · 陰陽燭位分析 · 多圖表技術指標 · Walk-forward 驗證 — **研究用途，非投資建議**")
+    st.caption("☁️ 雲端版 · 支援 **桌面 / iPad / 手機** 響應式介面 — **研究用途，非投資建議**")
 
 with st.sidebar:
     st.header("⭐ 我的自定股票清單")
@@ -300,19 +328,59 @@ chg = float(df["Close"].pct_change().iloc[-1]) if len(df) > 1 else 0.0
 latest_c = outlook["latest_candle"]
 
 
+# ============================ Mobile Quick Stock Switcher ============================
+
+if _device_mode == "mobile" and my_wl:
+    _m_opts = list(my_wl.keys())
+    if ticker and ticker not in _m_opts:
+        _m_opts = [ticker] + _m_opts
+
+    def _on_mobile_pick() -> None:
+        st.session_state["active_ticker"] = st.session_state["mobile_quick_ticker"]
+
+    st.session_state["mobile_quick_ticker"] = ticker if ticker in _m_opts else _m_opts[0]
+    st.selectbox(
+        "📱 快速切換股票（免開側邊欄）",
+        _m_opts,
+        format_func=lambda t: f"{t} · {my_wl.get(t) or resolve_stock_name(t)}",
+        key="mobile_quick_ticker",
+        on_change=_on_mobile_pick,
+    )
+
+
 # ============================ Top Summary KPIs & Banner ============================
 
-c1, c2, c3, c4, c5 = st.columns(5)
-c1.metric(f"{ticker} 收市", f"{last_close:,.3f}", f"{chg:+.2%}", border=True)
-c2.metric("技術走勢趨向", outlook["direction"].split("（")[0], f"評分 {outlook['score']:+d} / 100", border=True)
-c3.metric("日週共振", outlook["resonance_label"].split("（")[0], weekly_info["weekly_candle"], border=True)
-c4.metric("最新陰陽燭", latest_c["candle_type"], levels["streak_label"], border=True)
-c5.metric(
-    f"ML {horizon}日升機率",
-    f"{p_up:.1%}" if has_ml else "樣本不足",
-    f"準確率 {m['accuracy']:.1%}" if (has_ml and m) else f"總交易日 {len(raw)}",
-    border=True,
-)
+_kpi_items = [
+    (f"{ticker} 收市", f"{last_close:,.3f}", f"{chg:+.2%}"),
+    ("技術走勢趨向", outlook["direction"].split("（")[0], f"評分 {outlook['score']:+d} / 100"),
+    ("日週共振", outlook["resonance_label"].split("（")[0], weekly_info["weekly_candle"]),
+    ("最新陰陽燭", latest_c["candle_type"], levels["streak_label"]),
+    (
+        f"ML {horizon}日升機率",
+        f"{p_up:.1%}" if has_ml else "樣本不足",
+        f"準確率 {m['accuracy']:.1%}" if (has_ml and m) else f"總交易日 {len(raw)}",
+    ),
+]
+
+if _device_mode == "mobile":
+    _mr1 = st.columns(2)
+    for _col, (_lbl, _val, _dlt) in zip(_mr1, _kpi_items[:2]):
+        _col.metric(_lbl, _val, _dlt, border=True)
+    _mr2 = st.columns(2)
+    for _col, (_lbl, _val, _dlt) in zip(_mr2, _kpi_items[2:4]):
+        _col.metric(_lbl, _val, _dlt, border=True)
+    st.metric(*_kpi_items[4], border=True)
+elif _device_mode == "ipad":
+    _ir1 = st.columns(3)
+    for _col, (_lbl, _val, _dlt) in zip(_ir1, _kpi_items[:3]):
+        _col.metric(_lbl, _val, _dlt, border=True)
+    _ir2 = st.columns(2)
+    for _col, (_lbl, _val, _dlt) in zip(_ir2, _kpi_items[3:]):
+        _col.metric(_lbl, _val, _dlt, border=True)
+else:
+    _dcols = st.columns(5)
+    for _col, (_lbl, _val, _dlt) in zip(_dcols, _kpi_items):
+        _col.metric(_lbl, _val, _dlt, border=True)
 
 alert_fn = getattr(st, outlook["tone"], st.info)
 banner_body = outlook["summary"]

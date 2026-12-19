@@ -7,8 +7,120 @@ from __future__ import annotations
 import streamlit as st
 
 
-def apply_luxury_theme() -> None:
-    """Inject Cyber-Tech luxury styling and 3D glossy pill button animations."""
+def apply_luxury_theme(device_mode: str = "desktop") -> None:
+    """Inject Cyber-Tech luxury styling, 3D glossy pill button animations,
+    and responsive Mobile / iPad layout rules.
+
+    device_mode: "desktop" (auto-responsive), "ipad", or "mobile".
+    """
+    extra_mode_css = ""
+    if device_mode == "mobile":
+        extra_mode_css = """
+        /* Forced Mobile Preview Mode (430px centered on large screens, 100% on phones) */
+        .stMainBlockContainer {
+            max-width: 430px !important;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+            padding-top: 0.75rem !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+        h1 {
+            font-size: 1.32rem !important;
+            line-height: 1.3 !important;
+        }
+        h2, h3 {
+            font-size: 1.08rem !important;
+        }
+        div[data-testid="stMetric"] {
+            padding: 0.65rem 0.75rem !important;
+        }
+        div[data-testid="stMetricValue"] {
+            font-size: 1.18rem !important;
+        }
+        div[data-testid="stMetricLabel"] p {
+            font-size: 0.76rem !important;
+        }
+        div[data-testid="stMetricDelta"] {
+            font-size: 0.75rem !important;
+        }
+        /* Stack KPI & 5-column rows into clean 2-column grid on mobile */
+        .stMainBlockContainer div[data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important;
+            gap: 0.5rem !important;
+        }
+        .stMainBlockContainer div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            flex: 1 1 46% !important;
+            min-width: 46% !important;
+        }
+        /* Scrollable pill tabs for thumb swiping */
+        div[data-baseweb="tab-list"] {
+            overflow-x: auto !important;
+            flex-wrap: nowrap !important;
+            -webkit-overflow-scrolling: touch !important;
+            scrollbar-width: none !important;
+            gap: 0.3rem !important;
+            padding-bottom: 0.25rem !important;
+        }
+        div[data-baseweb="tab-list"]::-webkit-scrollbar {
+            display: none !important;
+        }
+        button[data-baseweb="tab"] {
+            flex: 0 0 auto !important;
+            padding: 0.35rem 0.72rem !important;
+            font-size: 0.84rem !important;
+        }
+        /* Keep Plotly charts within narrow viewport */
+        div[data-testid="stPlotlyChart"] {
+            overflow-x: auto !important;
+        }
+        """
+    elif device_mode == "ipad":
+        extra_mode_css = """
+        /* Forced iPad / Tablet Layout Mode (900px centered on large monitors) */
+        .stMainBlockContainer {
+            max-width: 900px !important;
+            padding-left: 1.2rem !important;
+            padding-right: 1.2rem !important;
+            padding-top: 1rem !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+        h1 {
+            font-size: 1.7rem !important;
+            line-height: 1.28 !important;
+        }
+        h2, h3 {
+            font-size: 1.22rem !important;
+        }
+        div[data-testid="stMetric"] {
+            padding: 0.8rem 0.9rem !important;
+        }
+        div[data-testid="stMetricValue"] {
+            font-size: 1.38rem !important;
+        }
+        /* Balanced 3-column wrap for KPI rows on tablet */
+        .stMainBlockContainer div[data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important;
+            gap: 0.65rem !important;
+        }
+        .stMainBlockContainer div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            flex: 1 1 30% !important;
+            min-width: 28% !important;
+        }
+        div[data-baseweb="tab-list"] {
+            overflow-x: auto !important;
+            flex-wrap: nowrap !important;
+            -webkit-overflow-scrolling: touch !important;
+            gap: 0.35rem !important;
+        }
+        button[data-baseweb="tab"] {
+            flex: 0 0 auto !important;
+            padding: 0.42rem 0.85rem !important;
+            font-size: 0.92rem !important;
+        }
+        """
+
     st.html(
         """
         <style>
@@ -347,6 +459,73 @@ def apply_luxury_theme() -> None:
             overflow: hidden !important;
             text-overflow: ellipsis !important;
         }
+
+        /* ==================== Auto Responsive Rules (Real Phone & iPad) ==================== */
+        @media (max-width: 1024px) {
+            .stMainBlockContainer {
+                padding-left: 1rem !important;
+                padding-right: 1rem !important;
+                padding-top: 0.9rem !important;
+            }
+            h1 {
+                font-size: 1.65rem !important;
+                line-height: 1.28 !important;
+            }
+            div[data-baseweb="tab-list"] {
+                overflow-x: auto !important;
+                flex-wrap: nowrap !important;
+                -webkit-overflow-scrolling: touch !important;
+            }
+            button[data-baseweb="tab"] {
+                flex: 0 0 auto !important;
+                padding: 0.4rem 0.82rem !important;
+            }
+            .stMainBlockContainer div[data-testid="stHorizontalBlock"] {
+                flex-wrap: wrap !important;
+                gap: 0.6rem !important;
+            }
+            .stMainBlockContainer div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+                flex: 1 1 30% !important;
+                min-width: 28% !important;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .stMainBlockContainer {
+                padding-left: 0.65rem !important;
+                padding-right: 0.65rem !important;
+                padding-top: 0.65rem !important;
+            }
+            h1 {
+                font-size: 1.3rem !important;
+                line-height: 1.3 !important;
+            }
+            h2, h3 {
+                font-size: 1.06rem !important;
+            }
+            div[data-testid="stMetric"] {
+                padding: 0.65rem 0.72rem !important;
+            }
+            div[data-testid="stMetricValue"] {
+                font-size: 1.16rem !important;
+            }
+            div[data-testid="stMetricLabel"] p {
+                font-size: 0.75rem !important;
+            }
+            .stMainBlockContainer div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+                flex: 1 1 46% !important;
+                min-width: 46% !important;
+            }
+            button[data-baseweb="tab"] {
+                padding: 0.34rem 0.68rem !important;
+                font-size: 0.83rem !important;
+            }
+            div[data-testid="stPlotlyChart"] {
+                overflow-x: auto !important;
+            }
+        }
+
+        __EXTRA_MODE_CSS__
         </style>
-        """
+        """.replace("__EXTRA_MODE_CSS__", extra_mode_css)
     )
