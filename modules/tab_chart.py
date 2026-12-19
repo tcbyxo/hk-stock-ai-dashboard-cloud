@@ -38,7 +38,7 @@ def render_tab_chart(
             "陰陽燭配色習慣",
             ["綠升紅跌（國際）", "紅升綠跌（港股傳統）"],
             default="綠升紅跌（國際）",
-            key="candle_color_scheme",
+            key="candle_color_scheme_v2",
         ) or "綠升紅跌（國際）"
     with ctrl3:
         sub_panels = st.pills(
