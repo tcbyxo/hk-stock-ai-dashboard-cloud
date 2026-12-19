@@ -311,7 +311,7 @@ def build_telegram_html(report: dict[str, Any]) -> str:
         lines.append("<b>🌐 大市主要指數</b>")
         for idx in indices:
             chg_pct = idx.get("change_pct", 0.0)
-            arrow = "🔴" if chg_pct > 0 else ("🟢" if chg_pct < 0 else "⚪")
+            arrow = "🟢" if chg_pct > 0 else ("🔴" if chg_pct < 0 else "⚪")
             lines.append(
                 f"{arrow} {esc(idx['name'])}：<b>{idx['price']:,.2f}</b> ({chg_pct:+.2f}%)"
             )
