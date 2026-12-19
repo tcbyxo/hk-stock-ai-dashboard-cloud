@@ -6,6 +6,7 @@ Research and educational tool only. Not investment advice.
 """
 from __future__ import annotations
 
+import importlib
 import json
 import os
 from pathlib import Path
@@ -37,7 +38,7 @@ from modules.tab_ml_ai import (
     render_tab_single,
     render_tab_walkforward,
 )
-from modules.ui_theme import apply_luxury_theme
+from modules import ui_theme as _ui_theme_mod
 from tech_analysis import (
     add_full_indicators,
     analyze_relative_strength,
@@ -69,7 +70,8 @@ if "device_view_mode" not in st.session_state:
         _VIEW_LABELS[_qp_view] if _qp_view in _VIEW_LABELS else _VIEW_LABELS["desktop"]
     )
 _device_mode = _LABEL_TO_VIEW.get(st.session_state.get("device_view_mode", ""), "desktop")
-apply_luxury_theme(device_mode=_device_mode)
+_ui_theme_mod = importlib.reload(_ui_theme_mod)
+_ui_theme_mod.apply_luxury_theme(device_mode=_device_mode)
 
 
 def _load_latest_cloud_report_meta() -> dict | None:
