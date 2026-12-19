@@ -46,9 +46,9 @@ def render_tab_live(ticker: str, stock_name: str) -> None:
         live_color_scheme = st.segmented_control(
             "分時燭配色",
             ["紅升綠跌（港股）", "綠升紅跌（國際）"],
-            default="紅升綠跌（港股）",
+            default="綠升紅跌（國際）",
             key="live_candle_color",
-        ) or "紅升綠跌（港股）"
+        ) or "綠升紅跌（國際）"
     with lc4:
         st.button("立即更新", type="primary", width="stretch")
 
