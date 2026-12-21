@@ -51,6 +51,11 @@ def github_sync_config() -> dict[str, str]:
     }
 
 
+def get_admin_pin() -> str:
+    """Return optional ADMIN_PIN from Streamlit secrets or env to protect GitHub writes."""
+    return _get_setting("ADMIN_PIN", "")
+
+
 def is_github_sync_enabled() -> bool:
     return bool(github_sync_config()["enabled"])
 
@@ -157,11 +162,25 @@ def load_my_watchlist() -> dict[str, str]:
     return dict(DEFAULT_MY_WATCHLIST)
 
 
-def save_my_watchlist(watchlist: dict[str, str]) -> tuple[bool, str]:
+def save_my_watchlist(watchlist: dict[str, str], allow_github_push: bool = True) -> tuple[bool, str]:
     """
-    Save watchlist locally and auto-sync to GitHub if GITHUB_TOKEN & GITHUB_REPO are set.
-    Returns (github_synced, status_message).
+    Save watchlist locally and auto-sync to GitHub if enabled and authorized.
+    When ADMIN_PIN is configured, callers must pass allow_github_push=True only
+    after the admin has unlocked sync, keeping guest edits strictly session-local.
     """
+    cfg = github_sync_config()
+    if cfg["enabled"]:
+        if not allow_github_push:
+            return False, "🔒 訪客模式：變更僅套用於本次瀏覽，未修改雲端清單"
+        try:
+            STORE_PATH.write_text(
+                json.dumps(watchlist, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+        return _push_to_github(watchlist, cfg)
+
     try:
         STORE_PATH.write_text(
             json.dumps(watchlist, ensure_ascii=False, indent=2),
@@ -169,8 +188,4 @@ def save_my_watchlist(watchlist: dict[str, str]) -> tuple[bool, str]:
         )
     except OSError:
         pass
-
-    cfg = github_sync_config()
-    if cfg["enabled"]:
-        return _push_to_github(watchlist, cfg)
     return False, ""
