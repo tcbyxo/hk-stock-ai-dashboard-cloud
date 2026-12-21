@@ -1,6 +1,6 @@
 # 港股雲端定時分析報告
 
-- **更新時間（香港時間）**：`2026-12-21 20:15:48 (UTC+8)`
+- **更新時間（香港時間）**：`2026-12-21 20:43:03 (UTC+8)`
 - **備註**：研究及資訊參考用途，不構成任何投資建議。
 
 ## 大市主要指數
@@ -16,7 +16,6 @@
 | 代號 | 名稱 | 現價／收市 | 單日變動 | 技術趨向 | 評分 | ML 明日升機率 | 支撐 / 阻力 |
 | :--- | :--- | ---: | ---: | :--- | ---: | ---: | :--- |
 | `2513.HK` | 智谱 | 565.000 | +10.78% | 明確趨向升勢 | +68 | 22.5% | - / - |
-| `1810.HK` | 小米集團－W | 24.700 | +1.98% | 橫行拉鋸 | +2 | 47.3% | - / - |
 | `3750.HK` | 宁德时代 | 306.000 | +2.62% | 橫行拉鋸 | -8 | 66.6% | - / - |
 | `2802.HK` | A南方国指备兑 | 6.180 | +0.90% | 明確趨向升勢 | +39 | 51.4% | - / - |
 
@@ -29,14 +28,6 @@
   - [Simply Wall St.] 3 AI Infrastructure Stocks Retail Investors Are Watching After The Anthropic IPO
   - [Investing.com] Anthropic IPO: What do these Chinese stocks say about about frontier AI listings?
   - [Investing.com] ZAI vs. MiniMax: Which Chinese AI lab looks better placed amid growing headwinds?
-
-### 1810.HK — 小米集團－W
-- **走勢總結**：綜合得分為 **+2 分**，目前屬於**多空拉鋸／橫行整固格局**，方向未算明朗。建議密切留意區間突破方向：向上放量突破陰燭阻力位 **25.800** 會趨向轉強；向下跌穿陽燭支撐位 **23.840** 則會趨向轉弱。
-- **最新陰陽燭**：陽燭（連陽 1 日）｜週線：週陽燭
-- **最新相關新聞／公告**：
-  - [GuruFocus.com] Michael Burry Doubles Down on Beaten-Down Hong Kong Stocks
-  - [Investing.com] Chinese EV stocks rise on hopes of more govt support
-  - [The Paypers] Binance adds three tokenised stocks as margin collateral
 
 ### 3750.HK — 宁德时代
 - **走勢總結**：綜合得分為 **-8 分**，目前屬於**多空拉鋸／橫行整固格局**，方向未算明朗。建議密切留意區間突破方向：向上放量突破陰燭阻力位 **400.000** 會趨向轉強；向下跌穿陽燭支撐位 **304.000** 則會趨向轉弱。
