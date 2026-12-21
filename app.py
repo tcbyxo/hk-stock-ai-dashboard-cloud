@@ -48,7 +48,7 @@ from tech_analysis import (
     find_key_yin_yang_levels,
 )
 from walkforward import FEATURES_LOCAL as FEATURES
-from watchlist_store import load_my_watchlist, save_my_watchlist
+from watchlist_store import is_github_sync_enabled, load_my_watchlist, save_my_watchlist
 
 st.set_page_config(
     page_title="港股陰陽燭與 AI 走勢分析 Dashboard（雲端版）",
@@ -103,7 +103,9 @@ def _remove_from_my_watchlist(t: str) -> None:
     if t in wl:
         del wl[t]
         st.session_state["my_watchlist"] = wl
-        save_my_watchlist(wl)
+        synced, msg = save_my_watchlist(wl)
+        if msg:
+            st.session_state["wl_sync_notice"] = (synced, msg)
         if st.session_state.get("active_ticker") == t:
             st.session_state["active_ticker"] = next(iter(wl), "0700.HK")
 
@@ -161,6 +163,16 @@ with st.sidebar:
 
     # Collapsible sub-menu: Add & Manage custom watchlist (fixed scrollable height)
     with st.expander(f"＋ 管理清單 ({len(my_wl)})", expanded=False):
+        if is_github_sync_enabled():
+            st.caption("☁️ GitHub 自動同步已啟用（增減即時更新 Telegram 推播清單）")
+        else:
+            st.caption("💾 本機模式（設定 GitHub Secrets 後可自動同步雲端）")
+
+        sync_notice = st.session_state.pop("wl_sync_notice", None)
+        if sync_notice:
+            ok_sync, msg_sync = sync_notice
+            (st.success if ok_sync else st.warning)(msg_sync)
+
         with st.form("add_custom_stock_form", clear_on_submit=True):
             add_code = st.text_input("代號（如 02513 / AAPL）", value="")
             add_alias = st.text_input("名稱（留空自動抓取）", value="")
@@ -172,7 +184,9 @@ with st.sidebar:
                     wl = dict(st.session_state["my_watchlist"])
                     wl[norm_t] = display_nm
                     st.session_state["my_watchlist"] = wl
-                    save_my_watchlist(wl)
+                    synced, msg = save_my_watchlist(wl)
+                    if msg:
+                        st.session_state["wl_sync_notice"] = (synced, msg)
                     st.session_state["active_ticker"] = norm_t
                     st.rerun()
 
@@ -225,7 +239,9 @@ with st.sidebar:
                 wl = dict(st.session_state["my_watchlist"])
                 wl[preset_pick] = WATCHLIST[preset_pick]
                 st.session_state["my_watchlist"] = wl
-                save_my_watchlist(wl)
+                synced, msg = save_my_watchlist(wl)
+                if msg:
+                    st.session_state["wl_sync_notice"] = (synced, msg)
                 st.session_state["active_ticker"] = preset_pick
                 st.rerun()
 

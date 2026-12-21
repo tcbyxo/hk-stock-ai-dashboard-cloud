@@ -6,6 +6,9 @@ Sources:
 """
 from __future__ import annotations
 
+import html
+import re
+import time
 from datetime import datetime
 from typing import Any
 
@@ -15,8 +18,20 @@ import requests
 import yfinance as yf
 
 UA = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+    ),
     "Referer": "https://gu.qq.com/",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache",
+}
+AASTOCKS_HEADERS = {
+    "User-Agent": UA["User-Agent"],
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "zh-HK,zh-TW;q=0.9,en;q=0.8",
+    "Referer": "https://www.aastocks.com/tc/stocks/quote/quick-quote.aspx",
+    "Cache-Control": "no-cache",
 }
 TIMEOUT = 8
 
@@ -28,14 +43,162 @@ HK_INDICES = {
 }
 
 
-def to_tencent_hk_code(ticker: str) -> str | None:
-    """Convert '0700.HK' or '2513.HK' -> 'hk00700' or 'hk02513' for Tencent API."""
+def to_hk_code5(ticker: str) -> str | None:
+    """Convert '0700.HK' or '2513.HK' -> '00700' or '02513'."""
     t = ticker.strip().upper()
     if t.endswith(".HK"):
         digits = t[:-3]
         if digits.isdigit():
-            return f"hk{int(digits):05d}"
+            return f"{int(digits):05d}"
     return None
+
+
+def to_tencent_hk_code(ticker: str) -> str | None:
+    """Convert '0700.HK' or '2513.HK' -> 'hk00700' or 'hk02513' for Tencent API."""
+    c5 = to_hk_code5(ticker)
+    return f"hk{c5}" if c5 else None
+
+
+def aastocks_quote_url(ticker: str) -> str | None:
+    """Return official AAStocks Traditional Chinese quick-quote page URL for HK stocks."""
+    c5 = to_hk_code5(ticker)
+    if not c5:
+        return None
+    return f"https://www.aastocks.com/tc/stocks/quote/quick-quote.aspx?symbol={c5}"
+
+
+def _parse_num_text(raw: str) -> float:
+    """Parse formatted numeric strings like '412.600', '+1.25%', '12.35M', '3.45億'."""
+    s = html.unescape(str(raw or "")).strip().replace(",", "").replace("%", "")
+    if not s or s in ("-", "--", "N/A"):
+        return np.nan
+    mult = 1.0
+    if s.endswith(("億", "B", "b")):
+        mult = 1e8 if s.endswith("億") else 1e9
+        s = s[:-1]
+    elif s.endswith(("萬", "M", "m")):
+        mult = 1e4 if s.endswith("萬") else 1e6
+        s = s[:-1]
+    elif s.endswith(("K", "k")):
+        mult = 1e3
+        s = s[:-1]
+    m = re.search(r"[+-]?\d+(?:\.\d+)?", s)
+    return float(m.group(0)) * mult if m else np.nan
+
+
+def fetch_aastocks_quote(ticker: str) -> dict[str, Any] | None:
+    """
+    Fetch HK stock quote from AAStocks public quick-quote page (best-effort HTML parsing).
+    Returns None if the page is unavailable, JS-gated, or layout cannot be parsed.
+    """
+    url = aastocks_quote_url(ticker)
+    if not url:
+        return None
+
+    try:
+        r = requests.get(
+            f"{url}&_={int(time.time() * 1000)}",
+            headers=AASTOCKS_HEADERS,
+            timeout=TIMEOUT,
+        )
+        if r.status_code != 200 or not r.text:
+            return None
+        page = r.text
+    except Exception:
+        return None
+
+    # Strip <script> and <style> blocks first to avoid matching stray JS/CSS numbers
+    clean_page = re.sub(r"<(?:script|style)[^>]*>.*?</(?:script|style)>", " ", page, flags=re.S | re.I)
+
+    # Extract last price via common AAStocks quick-quote patterns (supporting nested tags)
+    price = np.nan
+    for pat in [
+        r'id="[^"]*(?:lblLast|labelLast)[^"]*"[^>]*>(?:(?!</(?:span|div)>).)*?([0-9,]+\.\d+)',
+        r'class="[^"]*(?:font28|cls_last|last-price)[^"]*"[^>]*>(?:(?!</(?:span|div)>).)*?([0-9,]+\.\d+)',
+        r'"last"\s*:\s*"?([0-9,]+\.\d+)"?',
+        r'現價[^0-9]{0,120}([0-9,]+\.\d+)',
+    ]:
+        target_text = page if '"last"' in pat else clean_page
+        m = re.search(pat, target_text, re.S | re.I)
+        if m:
+            cand = _parse_num_text(m.group(1))
+            if pd.notna(cand) and cand > 0:
+                price = cand
+                break
+
+    if np.isnan(price) or price <= 0:
+        return None
+
+    def _find_field(patterns: list[str], default: float = np.nan) -> float:
+        for pat in patterns:
+            m = re.search(pat, page, re.S | re.I)
+            if m:
+                v = _parse_num_text(m.group(1))
+                if pd.notna(v):
+                    return v
+        return default
+
+    prev_close = _find_field([
+        r'前收市價[^0-9]{0,120}([0-9,]+\.\d+)',
+        r'昨收[^0-9]{0,120}([0-9,]+\.\d+)',
+        r'"prev_close"\s*:\s*"?([0-9,]+\.\d+)"?',
+    ], default=price)
+    open_p = _find_field([
+        r'開市價[^0-9]{0,120}([0-9,]+\.\d+)',
+        r'開市[^0-9]{0,120}([0-9,]+\.\d+)',
+        r'"open"\s*:\s*"?([0-9,]+\.\d+)"?',
+    ], default=price)
+    high_p = _find_field([
+        r'最高[^0-9]{0,120}([0-9,]+\.\d+)',
+        r'"high"\s*:\s*"?([0-9,]+\.\d+)"?',
+    ], default=price)
+    low_p = _find_field([
+        r'最低[^0-9]{0,120}([0-9,]+\.\d+)',
+        r'"low"\s*:\s*"?([0-9,]+\.\d+)"?',
+    ], default=price)
+    vol = _find_field([
+        r'成交量[^0-9]{0,120}([0-9,.]+[萬億MKmk]?)',
+    ], default=np.nan)
+    turnover = _find_field([
+        r'成交金額[^0-9]{0,120}([0-9,.]+[萬億MBmb]?)',
+        r'成交額[^0-9]{0,120}([0-9,.]+[萬億MBmb]?)',
+    ], default=np.nan)
+
+    chg = price - prev_close if (pd.notna(prev_close) and prev_close > 0) else 0.0
+    chg_pct = (chg / prev_close * 100.0) if (pd.notna(prev_close) and prev_close > 0) else 0.0
+
+    # Extract Chinese stock name from title tag if available
+    name = ticker
+    tm = re.search(r"<title[^>]*>(.*?)</title>", page, re.S | re.I)
+    if tm:
+        t_clean = html.unescape(tm.group(1)).strip()
+        nm = re.match(r"([^\(\-\|]+)", t_clean)
+        if nm and nm.group(1).strip():
+            name = nm.group(1).strip()[:20]
+
+    q_time = ""
+    qm = re.search(r"(\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}(?::\d{2})?)", page)
+    if qm:
+        q_time = qm.group(1)
+
+    return {
+        "ticker": ticker,
+        "name": name,
+        "price": price,
+        "prev_close": prev_close,
+        "open": open_p,
+        "high": max(high_p, price),
+        "low": min(low_p, price),
+        "change": chg,
+        "change_pct": chg_pct,
+        "volume": vol,
+        "turnover": turnover,
+        "high_52w": np.nan,
+        "low_52w": np.nan,
+        "quote_time": q_time or datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "fetched_at": datetime.now().strftime("%H:%M:%S"),
+        "source": "AAStocks（阿斯達克）",
+    }
 
 
 def _safe_float(val: str, default: float = np.nan) -> float:
@@ -99,11 +262,11 @@ def parse_tencent_quote(raw_line: str) -> dict[str, Any] | None:
 
 
 def fetch_tencent_batch(codes: list[str]) -> dict[str, dict[str, Any]]:
-    """Fetch multiple HK stocks or indices in a single fast HTTP call."""
+    """Fetch multiple HK stocks or indices in a single fast HTTP call with cache-busting."""
     valid_codes = [c for c in codes if c]
     if not valid_codes:
         return {}
-    url = "https://qt.gtimg.cn/q=" + ",".join(valid_codes)
+    url = f"https://qt.gtimg.cn/q={','.join(valid_codes)}&_={int(time.time() * 1000)}"
     try:
         r = requests.get(url, headers=UA, timeout=TIMEOUT)
         r.raise_for_status()
@@ -120,21 +283,36 @@ def fetch_tencent_batch(codes: list[str]) -> dict[str, dict[str, Any]]:
     return result
 
 
-def fetch_live_quote(ticker: str) -> dict[str, Any]:
+def fetch_live_quote(ticker: str, preferred_source: str = "auto") -> dict[str, Any]:
     """
-    Fetch free near-real-time quote for a single ticker.
-    Tries Tencent Finance first for HKEX stocks, then falls back to Yahoo Finance.
+    Fetch free HK/US quote with selectable source:
+      - 'auto': AAStocks (HK) -> Tencent Finance -> Yahoo Finance
+      - 'aastocks': AAStocks first, fallback to Tencent/Yahoo if unavailable
+      - 'tencent': Tencent Finance first, fallback to Yahoo
+      - 'yahoo': Yahoo Finance directly
     """
-    tc = to_tencent_hk_code(ticker)
-    if tc:
-        batch = fetch_tencent_batch([tc])
-        if tc in batch:
-            q = batch[tc]
-            q["ticker"] = ticker
-            q["fetched_at"] = datetime.now().strftime("%H:%M:%S")
-            return q
+    pref = preferred_source.lower().strip()
 
-    # Fallback: Yahoo Finance fast_info / recent 1d bars
+    # 1. AAStocks (when preferred or auto for HKEX stocks)
+    if pref in ("auto", "aastocks") and ticker.upper().endswith(".HK"):
+        aa_q = fetch_aastocks_quote(ticker)
+        if aa_q:
+            return aa_q
+
+    # 2. Tencent Finance
+    if pref in ("auto", "aastocks", "tencent"):
+        tc = to_tencent_hk_code(ticker)
+        if tc:
+            batch = fetch_tencent_batch([tc])
+            if tc in batch:
+                q = batch[tc]
+                q["ticker"] = ticker
+                q["fetched_at"] = datetime.now().strftime("%H:%M:%S")
+                if pref == "aastocks":
+                    q["source"] = "騰訊財經（AAStocks 暫未能解析，已自動備援）"
+                return q
+
+    # 3. Fallback: Yahoo Finance fast_info / recent 1m bars
     try:
         t_obj = yf.Ticker(ticker)
         hist = t_obj.history(period="2d", interval="1m", auto_adjust=False)

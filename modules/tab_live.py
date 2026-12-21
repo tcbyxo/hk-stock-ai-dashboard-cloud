@@ -10,6 +10,7 @@ import streamlit as st
 from plotly.subplots import make_subplots
 
 from live_quote import (
+    aastocks_quote_url,
     analyze_intraday_bias,
     fetch_hk_indices_live,
     fetch_intraday_bars,
@@ -23,36 +24,45 @@ def render_tab_live(ticker: str, stock_name: str) -> None:
     """Render the live quote and intraday chart tab."""
     st.subheader(f"⚡ {ticker}（{stock_name}）免費即市報價與分時走勢")
     st.caption(
-        "主報價來源：騰訊財經免費接口（免費免 Key，近即時更新）；"
-        "即市分時 K 線來源：Yahoo Finance（港股分時圖或有約 15 分鐘延遲）。"
+        "預設優先使用 AAStocks（阿斯達克）免費報價頁，若遇網站限流則自動無縫備援至騰訊財經／Yahoo Finance；"
+        "分時 K 線由 Yahoo Finance 提供。"
     )
 
-    lc1, lc2, lc3, lc4 = st.columns([2, 2, 2, 1], vertical_alignment="bottom")
+    lc1, lc2, lc3, lc4, lc5 = st.columns([2, 2, 1.5, 1.5, 1], vertical_alignment="bottom")
     with lc1:
+        quote_src_label = st.segmented_control(
+            "即時報價來源",
+            ["AAStocks 優先", "騰訊財經", "Yahoo"],
+            default="AAStocks 優先",
+            key="live_quote_source",
+        ) or "AAStocks 優先"
+    with lc2:
         refresh_label = st.segmented_control(
-            "自動定時刷新（局部更新，不重跑模型）",
-            ["關閉（手動）", "15 秒", "30 秒", "60 秒"],
+            "自動定時刷新",
+            ["關閉", "15 秒", "30 秒", "60 秒"],
             default="15 秒",
             key="live_refresh_interval",
         ) or "15 秒"
-    with lc2:
+    with lc3:
         intraday_tf = st.segmented_control(
-            "即市分時週期",
+            "分時週期",
             ["1m", "5m", "15m", "60m"],
             default="5m",
             key="live_intraday_tf",
         ) or "5m"
-    with lc3:
-        live_color_scheme = st.segmented_control(
-            "分時燭配色",
-            ["綠升紅跌（國際）", "紅升綠跌（港股）"],
-            default="綠升紅跌（國際）",
-            key="live_candle_color_v2",
-        ) or "綠升紅跌（國際）"
     with lc4:
+        live_color_scheme = st.segmented_control(
+            "配色",
+            ["綠升紅跌", "紅升綠跌"],
+            default="綠升紅跌",
+            key="live_candle_color_v2",
+        ) or "綠升紅跌"
+    with lc5:
         st.button("立即更新", type="primary", width="stretch")
 
-    refresh_map = {"關閉（手動）": None, "15 秒": "15s", "30 秒": "30s", "60 秒": "60s"}
+    src_map = {"AAStocks 優先": "aastocks", "騰訊財經": "tencent", "Yahoo": "yahoo"}
+    preferred_src = src_map.get(quote_src_label, "aastocks")
+    refresh_map = {"關閉": None, "15 秒": "15s", "30 秒": "30s", "60 秒": "60s"}
     run_every_val = refresh_map.get(refresh_label)
 
     @st.fragment(run_every=run_every_val)
@@ -72,16 +82,22 @@ def render_tab_live(ticker: str, stock_name: str) -> None:
                     )
 
         # 2. Current Stock Live Quote Card
-        q = fetch_live_quote(ticker)
+        q = fetch_live_quote(ticker, preferred_source=preferred_src)
         if q.get("error"):
             st.warning(q["error"])
         else:
             with st.container(border=True):
-                st.markdown(
-                    f"**個股即市報價：{ticker}（{q.get('name') or stock_name}）** · "
-                    f"來源：{q.get('source', '')} · 報價時間：`{q.get('quote_time', '-')}` · "
-                    f"刷新於 `{q.get('fetched_at', '-')}`"
-                )
+                hdr_l, hdr_r = st.columns([4, 1], vertical_alignment="center")
+                with hdr_l:
+                    st.markdown(
+                        f"**個股即市報價：{ticker}（{q.get('name') or stock_name}）** · "
+                        f"來源：**{q.get('source', '')}** · 報價時間：`{q.get('quote_time', '-')}` · "
+                        f"刷新於 `{q.get('fetched_at', '-')}`"
+                    )
+                with hdr_r:
+                    aa_url = aastocks_quote_url(ticker)
+                    if aa_url:
+                        st.link_button("🔗 AAStocks 官網核對", aa_url, width="stretch")
                 q1, q2, q3, q4, q5 = st.columns(5)
                 q1.metric("即市現價", f"{q['price']:,.3f}", f"{q['change']:+.3f} ({q['change_pct']:+.2f}%)", border=True)
                 q2.metric("今開 / 昨收", f"{q['open']:,.3f}", f"昨收 {q['prev_close']:,.3f}", border=True)
