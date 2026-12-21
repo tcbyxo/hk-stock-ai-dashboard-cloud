@@ -360,13 +360,12 @@ with st.sidebar:
         wf_test_size = st.number_input("每期預測天數", 20, 250, 60, 10)
         wf_window = st.selectbox("訓練窗口", ["expanding", 500, 750, 1000, 1500])
 
-    with st.expander("🤖 AI 設定（雲端停用）", expanded=False):
-        st.caption("🔒 雲端版已停用 AI 解讀功能；如需使用 Local LLM，請於本機版開啟。")
+    with st.expander("🤖 AI 設定", expanded=False):
         use_llm = st.toggle("啟用 LLM 解讀", value=False, disabled=True)
         preset = st.selectbox("後端服務", list(PRESETS), disabled=True)
         p = PRESETS[preset]
         llm_base = st.text_input("Base URL", value=p["base"], key=f"llm_base_{preset}", disabled=True)
-        llm_key = st.text_input("API Key（本機留空）", value="", type="password", key="llm_api_key", disabled=True)
+        llm_key = st.text_input("API Key", value="", type="password", key="llm_api_key", disabled=True)
         llm_model = ""
         use_blend = st.toggle("混合 LLM 意見", value=False, disabled=True)
         blend_w = st.slider("LLM 佔比上限", 0.0, 0.5, 0.15, 0.05, disabled=True)
