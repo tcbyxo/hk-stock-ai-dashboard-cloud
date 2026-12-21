@@ -15,21 +15,29 @@ import requests
 import streamlit as st
 
 PRESETS = {
-    "Ollama（本機）": {
-        "kind": "ollama",
-        "base": os.getenv("OLLAMA_BASE", "http://127.0.0.1:11434"),
-    },
-    "LM Studio": {
+    "LM Studio（本機 / Tunnel）": {
         "kind": "openai",
         "base": os.getenv("LMSTUDIO_BASE", "http://127.0.0.1:1234/v1"),
     },
-    "自訂（OpenAI 相容）": {
+    "Ollama（本機 / Tunnel）": {
+        "kind": "ollama",
+        "base": os.getenv("OLLAMA_BASE", "http://127.0.0.1:11434"),
+    },
+    "Groq（雲端免費）": {
+        "kind": "openai",
+        "base": "https://api.groq.com/openai/v1",
+    },
+    "OpenRouter（雲端免費）": {
+        "kind": "openai",
+        "base": "https://openrouter.ai/api/v1",
+    },
+    "自訂 Local / OpenAI 端點": {
         "kind": "openai",
         "base": os.getenv("CUSTOM_LLM_BASE", "http://127.0.0.1:8000/v1"),
     },
 }
-DEFAULT_OLLAMA = PRESETS["Ollama（本機）"]["base"]
-DEFAULT_OPENAI = PRESETS["LM Studio"]["base"]
+DEFAULT_OLLAMA = PRESETS["Ollama（本機 / Tunnel）"]["base"]
+DEFAULT_OPENAI = PRESETS["LM Studio（本機 / Tunnel）"]["base"]
 
 SYSTEM_PROMPT = """你係港股量化數據解讀助手。規則：
 1. 你冇即時報價。所有數字必須以 User 提供嘅 data 為準，嚴禁編造或引用訓練数据。
