@@ -360,40 +360,16 @@ with st.sidebar:
         wf_test_size = st.number_input("每期預測天數", 20, 250, 60, 10)
         wf_window = st.selectbox("訓練窗口", ["expanding", 500, 750, 1000, 1500])
 
-    with st.expander("🤖 AI 設定", expanded=False):
-        st.caption("連本機 LLM（LM Studio / Ollama）：本機版用 `127.0.0.1`，雲端版請填 Tunnel（如 Cloudflare / ngrok）網址或改選 Groq / OpenRouter。")
-        use_llm = st.toggle("啟用 LLM 解讀", value=False)
-        preset = st.selectbox("後端服務", list(PRESETS))
+    with st.expander("🤖 AI 設定（雲端停用）", expanded=False):
+        st.caption("🔒 雲端版已停用 AI 解讀功能；如需使用 Local LLM，請於本機版開啟。")
+        use_llm = st.toggle("啟用 LLM 解讀", value=False, disabled=True)
+        preset = st.selectbox("後端服務", list(PRESETS), disabled=True)
         p = PRESETS[preset]
-        llm_base = st.text_input("Base URL（可填 Local / Tunnel 網址）", value=p["base"], key=f"llm_base_{preset}")
-        default_api_key = ""
-        try:
-            default_api_key = str(st.secrets.get("LLM_API_KEY", ""))
-        except Exception:
-            default_api_key = os.getenv("LLM_API_KEY", "")
-        llm_key = st.text_input("API Key（本機留空，雲端必填）", value=default_api_key, type="password", key="llm_api_key")
+        llm_base = st.text_input("Base URL", value=p["base"], key=f"llm_base_{preset}", disabled=True)
+        llm_key = st.text_input("API Key（本機留空）", value="", type="password", key="llm_api_key", disabled=True)
         llm_model = ""
-        if use_llm:
-            st.button("↻ 重新偵測", key="llm_recheck_btn", width="stretch")
-            with st.spinner("偵測模型..."):
-                ok, avail, resolved_base, msg = probe_endpoint(llm_base, p["kind"], llm_key)
-            llm_base = resolved_base
-            picked_model = st.selectbox("選擇模型", avail or ["（偵測不到）"])
-            manual_model = st.text_input(
-                "或手動輸入 Local LLM 模型名",
-                placeholder="如 qwen2.5:7b / Inkling-2-Mini",
-                key=f"llm_manual_model_{preset}",
-            ).strip()
-            llm_model = manual_model or picked_model
-            if ok:
-                st.success(msg)
-            elif manual_model:
-                st.info(f"已手動指定模型：`{manual_model}`")
-            else:
-                st.error(msg)
-
-        use_blend = st.toggle("混合 LLM 意見", value=False, disabled=not use_llm)
-        blend_w = st.slider("LLM 佔比上限", 0.0, 0.5, 0.15, 0.05, disabled=not use_blend)
+        use_blend = st.toggle("混合 LLM 意見", value=False, disabled=True)
+        blend_w = st.slider("LLM 佔比上限", 0.0, 0.5, 0.15, 0.05, disabled=True)
 
     with st.expander("📰 新聞來源", expanded=False):
         use_av = st.toggle("Alpha Vantage", value=False)
