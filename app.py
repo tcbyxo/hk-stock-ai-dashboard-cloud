@@ -49,15 +49,16 @@ from tech_analysis import (
     find_key_yin_yang_levels,
 )
 from walkforward import FEATURES_LOCAL as FEATURES
-from watchlist_store import (
-    get_admin_pin,
-    is_github_sync_enabled,
-    load_my_watchlist,
-    load_user_watchlist,
-    normalize_user_id,
-    save_my_watchlist,
-    save_user_watchlist,
-)
+import watchlist_store as _wl_store
+
+_wl_store = importlib.reload(_wl_store)
+get_admin_pin = _wl_store.get_admin_pin
+is_github_sync_enabled = _wl_store.is_github_sync_enabled
+load_my_watchlist = _wl_store.load_my_watchlist
+load_user_watchlist = _wl_store.load_user_watchlist
+normalize_user_id = _wl_store.normalize_user_id
+save_my_watchlist = _wl_store.save_my_watchlist
+save_user_watchlist = _wl_store.save_user_watchlist
 
 st.set_page_config(
     page_title="港股陰陽燭與 AI 走勢分析 Dashboard（雲端版）",
