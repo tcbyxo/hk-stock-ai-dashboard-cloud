@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -92,8 +93,31 @@ def _load_latest_cloud_report_meta() -> dict | None:
 
 # ============================ Session State: Custom Watchlist ============================
 
+def _load_initial_watchlist() -> tuple[dict[str, str], bool]:
+    """Load personal watchlist from URL (?wl=...) if present, else shared default list."""
+    default_wl = load_my_watchlist()
+    raw_qp = str(st.query_params.get("wl", "")).strip()
+    if not raw_qp:
+        return default_wl, False
+
+    personal_wl: dict[str, str] = {}
+    for part in raw_qp.split(",")[:30]:
+        norm_t = normalize_ticker(part)
+        if norm_t and norm_t not in personal_wl:
+            personal_wl[norm_t] = (
+                default_wl.get(norm_t)
+                or WATCHLIST.get(norm_t)
+                or resolve_stock_name(norm_t)
+            )
+    if personal_wl:
+        return personal_wl, True
+    return default_wl, False
+
+
 if "my_watchlist" not in st.session_state:
-    st.session_state["my_watchlist"] = load_my_watchlist()
+    _init_wl, _is_personal = _load_initial_watchlist()
+    st.session_state["my_watchlist"] = _init_wl
+    st.session_state["using_personal_wl"] = _is_personal
 
 if "active_ticker" not in st.session_state:
     st.session_state["active_ticker"] = next(iter(st.session_state["my_watchlist"]), "0700.HK")
@@ -111,16 +135,89 @@ def _can_push_to_github() -> bool:
     return bool(st.session_state.get("admin_sync_unlocked", False))
 
 
+def _sync_browser_local_storage() -> None:
+    """
+    Persist and auto-restore each user's personal watchlist directly in their own
+    computer's browser localStorage (strictly sanitized ticker codes only).
+    """
+    if st.session_state.pop("clear_local_wl", False):
+        st.html(
+            "<script>try { localStorage.removeItem('hk_stock_user_wl_v1'); } catch (e) {}</script>",
+            unsafe_allow_javascript=True,
+        )
+        return
+
+    if st.session_state.get("using_personal_wl", False):
+        safe_codes = [
+            k for k in st.session_state.get("my_watchlist", {}).keys()
+            if re.match(r"^[A-Z0-9.\-]{1,16}$", str(k))
+        ]
+        if safe_codes:
+            joined = ",".join(safe_codes)
+            st.html(
+                f"<script>try {{ localStorage.setItem('hk_stock_user_wl_v1', '{joined}'); }} catch (e) {{}}</script>",
+                unsafe_allow_javascript=True,
+            )
+    elif not st.session_state.get("admin_sync_unlocked", False) and not st.query_params.get("wl"):
+        # Auto-restore saved watchlist from this computer's localStorage on plain URL visit
+        st.html(
+            """
+            <script>
+            try {
+                const saved = localStorage.getItem('hk_stock_user_wl_v1');
+                const url = new URL(window.location.href);
+                if (saved && !url.searchParams.get('wl')) {
+                    url.searchParams.set('wl', saved);
+                    window.location.replace(url.toString());
+                }
+            } catch (e) {}
+            </script>
+            """,
+            unsafe_allow_javascript=True,
+        )
+
+
+def _persist_watchlist_change(wl: dict[str, str]) -> None:
+    """
+    Persist watchlist changes:
+      - Admin unlocked: sync to GitHub (updates shared default + Telegram push).
+      - Regular user (guest): save directly to user's computer (browser localStorage + URL).
+    """
+    if is_github_sync_enabled() and _can_push_to_github():
+        synced, msg = save_my_watchlist(wl, allow_github_push=True)
+        if "wl" in st.query_params:
+            del st.query_params["wl"]
+        st.session_state["using_personal_wl"] = False
+        if msg:
+            st.session_state["wl_sync_notice"] = (synced, msg)
+    elif is_github_sync_enabled():
+        if wl:
+            st.query_params["wl"] = ",".join(wl.keys())
+        elif "wl" in st.query_params:
+            del st.query_params["wl"]
+        st.session_state["using_personal_wl"] = True
+        st.session_state["wl_sync_notice"] = (
+            True,
+            "💾 已自動儲存至你的本機電腦（下次直接開網頁會自動載入，不會影響他人）",
+        )
+    else:
+        save_my_watchlist(wl, allow_github_push=False)
+        if wl:
+            st.query_params["wl"] = ",".join(wl.keys())
+        st.session_state["using_personal_wl"] = True
+
+
 def _remove_from_my_watchlist(t: str) -> None:
     wl = dict(st.session_state["my_watchlist"])
     if t in wl:
         del wl[t]
         st.session_state["my_watchlist"] = wl
-        synced, msg = save_my_watchlist(wl, allow_github_push=_can_push_to_github())
-        if msg:
-            st.session_state["wl_sync_notice"] = (synced, msg)
+        _persist_watchlist_change(wl)
         if st.session_state.get("active_ticker") == t:
             st.session_state["active_ticker"] = next(iter(wl), "0700.HK")
+
+
+_sync_browser_local_storage()
 
 
 # ============================ Header & Sidebar ============================
@@ -185,9 +282,20 @@ with st.sidebar:
                         st.session_state["admin_sync_unlocked"] = False
                         st.rerun()
                 else:
-                    st.caption("🔒 訪客模式：可自由試用，但不會改動雲端清單與推播")
-                    pin_input = st.text_input("管理員密碼（解鎖雲端同步）", type="password", key="admin_pin_input")
-                    if st.button("🔓 解鎖雲端同步", key="btn_unlock_admin", width="stretch"):
+                    st.caption("💾 個人本機儲存模式：增減會自動存在你電腦的瀏覽器內，下次直接開網頁會自動還原（不影響他人）")
+                    if st.session_state.get("using_personal_wl", False):
+                        if st.button("↩️ 清除本機並恢復預設", key="btn_reset_default_wl", width="stretch"):
+                            if "wl" in st.query_params:
+                                del st.query_params["wl"]
+                            st.session_state["clear_local_wl"] = True
+                            st.session_state["my_watchlist"] = load_my_watchlist()
+                            st.session_state["using_personal_wl"] = False
+                            st.session_state["active_ticker"] = next(
+                                iter(st.session_state["my_watchlist"]), "0700.HK"
+                            )
+                            st.rerun()
+                    pin_input = st.text_input("管理員密碼（解鎖同步公用清單）", type="password", key="admin_pin_input")
+                    if st.button("🔓 解鎖管理員同步", key="btn_unlock_admin", width="stretch"):
                         if pin_input == admin_pin:
                             st.session_state["admin_sync_unlocked"] = True
                             st.rerun()
@@ -214,9 +322,7 @@ with st.sidebar:
                     wl = dict(st.session_state["my_watchlist"])
                     wl[norm_t] = display_nm
                     st.session_state["my_watchlist"] = wl
-                    synced, msg = save_my_watchlist(wl, allow_github_push=_can_push_to_github())
-                    if msg:
-                        st.session_state["wl_sync_notice"] = (synced, msg)
+                    _persist_watchlist_change(wl)
                     st.session_state["active_ticker"] = norm_t
                     st.rerun()
 
@@ -252,6 +358,32 @@ with st.sidebar:
                                 args=(t_item,),
                             )
 
+        # Export / Import personal watchlist file directly to/from user's computer
+        st.download_button(
+            "💾 下載清單備份 (.json)",
+            data=json.dumps(my_wl, ensure_ascii=False, indent=2),
+            file_name="my_hk_watchlist.json",
+            mime="application/json",
+            width="stretch",
+        )
+        imp_file = st.file_uploader("📂 從電腦匯入清單 (.json)", type="json", key="import_wl_json")
+        if imp_file is not None:
+            try:
+                loaded_json = json.loads(imp_file.getvalue().decode("utf-8"))
+                if isinstance(loaded_json, dict) and loaded_json:
+                    cleaned_wl = {
+                        normalize_ticker(str(k)): str(v).strip() or resolve_stock_name(normalize_ticker(str(k)))
+                        for k, v in loaded_json.items()
+                        if normalize_ticker(str(k))
+                    }
+                    if cleaned_wl and cleaned_wl != my_wl:
+                        st.session_state["my_watchlist"] = cleaned_wl
+                        _persist_watchlist_change(cleaned_wl)
+                        st.session_state["active_ticker"] = next(iter(cleaned_wl), "0700.HK")
+                        st.rerun()
+            except Exception as ex:
+                st.error(f"匯入失敗：{ex}")
+
     with st.expander("🔥 熱門港股", expanded=False):
         preset_pick = st.selectbox(
             "選擇熱門港股",
@@ -269,9 +401,7 @@ with st.sidebar:
                 wl = dict(st.session_state["my_watchlist"])
                 wl[preset_pick] = WATCHLIST[preset_pick]
                 st.session_state["my_watchlist"] = wl
-                synced, msg = save_my_watchlist(wl, allow_github_push=_can_push_to_github())
-                if msg:
-                    st.session_state["wl_sync_notice"] = (synced, msg)
+                _persist_watchlist_change(wl)
                 st.session_state["active_ticker"] = preset_pick
                 st.rerun()
 
