@@ -67,7 +67,23 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-# Resolve device view mode (URL query param ?view=mobile|ipad|desktop supported)
+def _detect_device_mode() -> str:
+    """Auto-detect mobile, ipad/tablet, or desktop from browser request headers."""
+    try:
+        headers = st.context.headers
+        ua = str(headers.get("User-Agent") or headers.get("user-agent") or "").lower()
+        ch_mobile = str(headers.get("Sec-Ch-Ua-Mobile") or headers.get("sec-ch-ua-mobile") or "").strip()
+    except Exception:
+        return "desktop"
+
+    if "ipad" in ua or "tablet" in ua or ("android" in ua and "mobile" not in ua):
+        return "ipad"
+    if ch_mobile == "?1" or any(k in ua for k in ("iphone", "ipod", "mobile", "windows phone")):
+        return "mobile"
+    return "desktop"
+
+
+# Resolve device view mode (auto-detected on first visit; manual ?view= override supported)
 _VIEW_LABELS = {
     "desktop": "🖥️ 桌面 / 自動",
     "ipad": "📲 iPad 平板",
@@ -75,10 +91,9 @@ _VIEW_LABELS = {
 }
 _LABEL_TO_VIEW = {v: k for k, v in _VIEW_LABELS.items()}
 if "device_view_mode" not in st.session_state:
-    _qp_view = str(st.query_params.get("view", "desktop")).strip().lower()
-    st.session_state["device_view_mode"] = (
-        _VIEW_LABELS[_qp_view] if _qp_view in _VIEW_LABELS else _VIEW_LABELS["desktop"]
-    )
+    _qp_view = str(st.query_params.get("view", "")).strip().lower()
+    _initial_mode = _qp_view if _qp_view in _VIEW_LABELS else _detect_device_mode()
+    st.session_state["device_view_mode"] = _VIEW_LABELS[_initial_mode]
 _device_mode = _LABEL_TO_VIEW.get(st.session_state.get("device_view_mode", ""), "desktop")
 _ui_theme_mod = importlib.reload(_ui_theme_mod)
 _ui_theme_mod.apply_luxury_theme(device_mode=_device_mode)
