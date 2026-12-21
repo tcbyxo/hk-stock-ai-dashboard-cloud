@@ -93,15 +93,24 @@ def _load_latest_cloud_report_meta() -> dict | None:
 
 # ============================ Session State: Custom Watchlist ============================
 
+def _read_cookie_watchlist() -> str:
+    """Read per-user watchlist cookie directly from Streamlit request context."""
+    try:
+        val = st.context.cookies.get("hk_user_wl", "")
+        return str(val or "").strip()
+    except Exception:
+        return ""
+
+
 def _load_initial_watchlist() -> tuple[dict[str, str], bool]:
-    """Load personal watchlist from URL (?wl=...) if present, else shared default list."""
+    """Load personal watchlist from URL (?wl=...) or browser cookie, else shared default list."""
     default_wl = load_my_watchlist()
-    raw_qp = str(st.query_params.get("wl", "")).strip()
-    if not raw_qp:
+    raw_saved = str(st.query_params.get("wl", "")).strip() or _read_cookie_watchlist()
+    if not raw_saved:
         return default_wl, False
 
     personal_wl: dict[str, str] = {}
-    for part in raw_qp.split(",")[:30]:
+    for part in raw_saved.split(",")[:30]:
         norm_t = normalize_ticker(part)
         if norm_t and norm_t not in personal_wl:
             personal_wl[norm_t] = (
@@ -137,12 +146,22 @@ def _can_push_to_github() -> bool:
 
 def _sync_browser_local_storage() -> None:
     """
-    Persist and auto-restore each user's personal watchlist directly in their own
-    computer's browser localStorage (strictly sanitized ticker codes only).
+    Persist each user's personal watchlist directly in their own browser via Cookie
+    (readable directly by Python `st.context.cookies` on next visit, even inside
+    Streamlit Cloud HTTPS iframes) plus localStorage backup.
     """
     if st.session_state.pop("clear_local_wl", False):
         st.html(
-            "<script>try { localStorage.removeItem('hk_stock_user_wl_v1'); } catch (e) {}</script>",
+            """
+            <script>
+            try {
+                const isHttps = window.location.protocol === 'https:';
+                const attrs = isHttps ? '; path=/; max-age=0; SameSite=None; Secure' : '; path=/; max-age=0; SameSite=Lax';
+                document.cookie = 'hk_user_wl=' + attrs;
+                localStorage.removeItem('hk_stock_user_wl_v1');
+            } catch (e) {}
+            </script>
+            """,
             unsafe_allow_javascript=True,
         )
         return
@@ -155,26 +174,20 @@ def _sync_browser_local_storage() -> None:
         if safe_codes:
             joined = ",".join(safe_codes)
             st.html(
-                f"<script>try {{ localStorage.setItem('hk_stock_user_wl_v1', '{joined}'); }} catch (e) {{}}</script>",
+                f"""
+                <script>
+                try {{
+                    const isHttps = window.location.protocol === 'https:';
+                    const attrs = isHttps
+                        ? '; path=/; max-age=31536000; SameSite=None; Secure'
+                        : '; path=/; max-age=31536000; SameSite=Lax';
+                    document.cookie = 'hk_user_wl={joined}' + attrs;
+                    localStorage.setItem('hk_stock_user_wl_v1', '{joined}');
+                }} catch (e) {{}}
+                </script>
+                """,
                 unsafe_allow_javascript=True,
             )
-    elif not st.session_state.get("admin_sync_unlocked", False) and not st.query_params.get("wl"):
-        # Auto-restore saved watchlist from this computer's localStorage on plain URL visit
-        st.html(
-            """
-            <script>
-            try {
-                const saved = localStorage.getItem('hk_stock_user_wl_v1');
-                const url = new URL(window.location.href);
-                if (saved && !url.searchParams.get('wl')) {
-                    url.searchParams.set('wl', saved);
-                    window.location.replace(url.toString());
-                }
-            } catch (e) {}
-            </script>
-            """,
-            unsafe_allow_javascript=True,
-        )
 
 
 def _persist_watchlist_change(wl: dict[str, str]) -> None:
