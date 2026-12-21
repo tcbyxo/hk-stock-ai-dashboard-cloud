@@ -1,24 +1,24 @@
 {
-  "generated_at_hkt": "2026-12-21 15:44:08 (UTC+8)",
-  "generated_at_iso": "2026-12-21T15:44:08.239596+08:00",
+  "generated_at_hkt": "2026-12-21 20:07:48 (UTC+8)",
+  "generated_at_iso": "2026-12-21T20:07:48.144792+08:00",
   "hk_indices": [
     {
       "name": "恒生指數",
-      "price": 22220.93,
-      "change": 214.29,
-      "change_pct": 0.97
+      "price": 22214.8,
+      "change": 208.16,
+      "change_pct": 0.95
     },
     {
       "name": "恒生科技指數",
-      "price": 3647.4,
-      "change": 94.66,
-      "change_pct": 2.66
+      "price": 3642.78,
+      "change": 90.04,
+      "change_pct": 2.53
     },
     {
       "name": "國企指數",
-      "price": 7599.65,
-      "change": 84.71,
-      "change_pct": 1.13
+      "price": 7603.5,
+      "change": 88.56,
+      "change_pct": 1.18
     }
   ],
   "stocks": [
@@ -27,40 +27,40 @@
       "name": "智谱",
       "status": "ok",
       "live_quote": {
-        "price": 556.0,
-        "change": 46.0,
-        "change_pct": 9.02,
+        "price": 565.0,
+        "change": 55.0,
+        "change_pct": 10.78,
         "open": 524.0,
-        "high": 562.5,
+        "high": 569.5,
         "low": 522.5,
         "prev_close": 510.0,
-        "volume": 13552258.0,
-        "quote_time": "2026/12/21 15:29:04",
+        "volume": 14721630.0,
+        "quote_time": "2026/12/21 16:08:07",
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
         "last_bar_date": "2026-12-21",
-        "close": 556.0,
-        "change_1d_pct": 9.02,
-        "change_5d_pct": 22.74,
-        "rsi14": 68.4,
-        "ma5": 482.72,
-        "ma20": 390.18,
-        "ma60": 473.088
+        "close": 565.0,
+        "change_1d_pct": 10.78,
+        "change_5d_pct": 24.72,
+        "rsi14": 69.2,
+        "ma5": 484.52,
+        "ma20": 390.63,
+        "ma60": 473.238
       },
       "technical_outlook": {
         "direction": "明確趨向升勢（偏多）",
-        "score": 64,
+        "score": 68,
         "resonance": "日週拉鋸震盪（方向待定）",
         "weekly_candle": "週陽燭",
         "latest_candle": "大陽燭",
         "streak": "連陽 4 日",
         "nearest_support": null,
         "nearest_resistance": null,
-        "summary": "綜合各項陰陽燭與技術指標得分為 **+64 分**，整體走勢**趨向偏升**。多頭結構佔優，短線可重點留意下方陽燭支撐位 **448.800** （若回調不破代表買盤承接仍強），上方阻力留意陰燭頂部 **560.500** 及 20 日高位 **562.500**。"
+        "summary": "綜合各項陰陽燭與技術指標得分為 **+68 分**，整體走勢**趨向偏升**。多頭結構佔優，短線可重點留意下方陽燭支撐位 **448.800** （若回調不破代表買盤承接仍強），上方阻力留意陰燭頂部 **560.500** 及 20 日高位 **569.500**。"
       },
       "ml_1d": {
-        "up_probability_pct": 23.6,
+        "up_probability_pct": 22.5,
         "oos_accuracy_pct": 43.2,
         "samples": 176
       },
@@ -86,8 +86,8 @@
           "published": ""
         },
         {
-          "title": "港股：輝達風暴拖累AI類股，MiniMax、智譜盤中股價重挫逾10% - 富聯網",
-          "source": "Google News HK",
+          "title": "China AI stocks tumble as Nvidia fallout fuels fears of tighter U.S. chip curbs",
+          "source": "Investing.com",
           "published": ""
         }
       ]
@@ -97,26 +97,26 @@
       "name": "小米集團－W",
       "status": "ok",
       "live_quote": {
-        "price": 24.78,
-        "change": 0.56,
-        "change_pct": 2.31,
+        "price": 24.7,
+        "change": 0.48,
+        "change_pct": 1.98,
         "open": 24.26,
         "high": 24.78,
         "low": 24.26,
         "prev_close": 24.22,
-        "volume": 87270378.0,
-        "quote_time": "2026/12/21 15:29:05",
+        "volume": 105218376.0,
+        "quote_time": "2026/12/21 16:08:10",
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
         "last_bar_date": "2026-12-21",
-        "close": 24.76,
-        "change_1d_pct": 2.23,
-        "change_5d_pct": -1.75,
-        "rsi14": 43.4,
-        "ma5": 24.576,
-        "ma20": 25.175,
-        "ma60": 26.45
+        "close": 24.7,
+        "change_1d_pct": 1.98,
+        "change_5d_pct": -1.98,
+        "rsi14": 43.0,
+        "ma5": 24.564,
+        "ma20": 25.172,
+        "ma60": 26.449
       },
       "technical_outlook": {
         "direction": "橫行拉鋸（震盪待變）",
@@ -130,7 +130,7 @@
         "summary": "綜合得分為 **+2 分**，目前屬於**多空拉鋸／橫行整固格局**，方向未算明朗。建議密切留意區間突破方向：向上放量突破陰燭阻力位 **25.800** 會趨向轉強；向下跌穿陽燭支撐位 **23.840** 則會趨向轉弱。"
       },
       "ml_1d": {
-        "up_probability_pct": 48.1,
+        "up_probability_pct": 47.3,
         "oos_accuracy_pct": 59.8,
         "samples": 431
       },
@@ -167,40 +167,40 @@
       "name": "宁德时代",
       "status": "ok",
       "live_quote": {
-        "price": 308.6,
-        "change": 10.4,
-        "change_pct": 3.49,
+        "price": 306.0,
+        "change": 7.8,
+        "change_pct": 2.62,
         "open": 298.0,
         "high": 310.0,
         "low": 297.6,
         "prev_close": 298.2,
-        "volume": 1919576.0,
-        "quote_time": "2026/12/21 15:29:10",
+        "volume": 2389914.0,
+        "quote_time": "2026/12/21 16:08:10",
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
         "last_bar_date": "2026-12-21",
-        "close": 308.6,
-        "change_1d_pct": 3.49,
-        "change_5d_pct": 3.28,
-        "rsi14": 43.4,
-        "ma5": 300.44,
-        "ma20": 306.54,
-        "ma60": 373.047
+        "close": 306.0,
+        "change_1d_pct": 2.62,
+        "change_5d_pct": 2.41,
+        "rsi14": 42.0,
+        "ma5": 299.92,
+        "ma20": 306.41,
+        "ma60": 373.003
       },
       "technical_outlook": {
         "direction": "橫行拉鋸（震盪待變）",
-        "score": 2,
+        "score": -8,
         "resonance": "日週拉鋸震盪（方向待定）",
         "weekly_candle": "週陽燭",
-        "latest_candle": "大陽燭",
+        "latest_candle": "陽燭",
         "streak": "連陽 1 日",
         "nearest_support": null,
         "nearest_resistance": null,
-        "summary": "綜合得分為 **+2 分**，目前屬於**多空拉鋸／橫行整固格局**，方向未算明朗。建議密切留意區間突破方向：向上放量突破陰燭阻力位 **400.000** 會趨向轉強；向下跌穿陽燭支撐位 **304.000** 則會趨向轉弱。"
+        "summary": "綜合得分為 **-8 分**，目前屬於**多空拉鋸／橫行整固格局**，方向未算明朗。建議密切留意區間突破方向：向上放量突破陰燭阻力位 **400.000** 會趨向轉強；向下跌穿陽燭支撐位 **304.000** 則會趨向轉弱。"
       },
       "ml_1d": {
-        "up_probability_pct": 65.7,
+        "up_probability_pct": 66.6,
         "oos_accuracy_pct": 38.1,
         "samples": 336
       },
@@ -244,8 +244,8 @@
         "high": 6.185,
         "low": 6.13,
         "prev_close": 6.125,
-        "volume": 4650925.0,
-        "quote_time": "2026/12/21 15:26:51",
+        "volume": 4767025.0,
+        "quote_time": "2026/12/21 16:08:10",
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
@@ -296,7 +296,7 @@
           "published": ""
         },
         {
-          "title": "Ａ南方國指備兌 (2802.HK) 公司概況及事件 - Yahoo 財經",
+          "title": "Ａ南方國指備兌 (2802.HK) 損益表 - Yahoo 財經",
           "source": "Google News HK",
           "published": ""
         }
