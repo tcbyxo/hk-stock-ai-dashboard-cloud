@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -116,7 +117,7 @@ def _push_to_github(watchlist: dict[str, str], cfg: dict[str, str]) -> tuple[boo
     try:
         r_put = requests.put(url, headers=headers, json=body, timeout=10)
         if r_put.status_code in (200, 201):
-            return True, "已自動同步至 GitHub（Telegram 定時推播將自動更新）"
+            return True, "☁️ 已同步至 GitHub"
         err_msg = ""
         try:
             err_msg = str((r_put.json() or {}).get("message", ""))[:80]
@@ -160,6 +161,71 @@ def load_my_watchlist() -> dict[str, str]:
     except Exception:
         pass
     return dict(DEFAULT_MY_WATCHLIST)
+
+
+def normalize_user_id(raw: str) -> str:
+    """Sanitize a user profile ID to safe lowercase [a-z0-9_-] (2-24 chars)."""
+    cleaned = re.sub(r"[^a-z0-9_-]", "", str(raw or "").strip().lower())[:24]
+    return cleaned if len(cleaned) >= 2 else ""
+
+
+def _user_repo_path(user_id: str, cfg: dict[str, str]) -> str:
+    """Build GitHub path user_watchlists/<user_id>.json alongside my_watchlist.json."""
+    base_path = cfg["path"]
+    parent = base_path.rsplit("/", 1)[0] + "/" if "/" in base_path else ""
+    return f"{parent}user_watchlists/{user_id}.json"
+
+
+def load_user_watchlist(user_id: str) -> dict[str, str] | None:
+    """Load a specific user's isolated watchlist from GitHub or local disk."""
+    uid = normalize_user_id(user_id)
+    if not uid:
+        return None
+    cfg = github_sync_config()
+    if cfg["enabled"]:
+        user_cfg = dict(cfg, path=_user_repo_path(uid, cfg))
+        remote = _fetch_from_github(user_cfg)
+        if remote is not None:
+            return remote
+
+    local_path = STORE_PATH.parent / "user_watchlists" / f"{uid}.json"
+    if local_path.exists():
+        try:
+            data = json.loads(local_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return {str(k): str(v) for k, v in data.items() if str(k).strip()}
+        except Exception:
+            pass
+    return None
+
+
+def save_user_watchlist(user_id: str, watchlist: dict[str, str]) -> tuple[bool, str]:
+    """Save a specific user's isolated watchlist to GitHub (user_watchlists/<uid>.json)."""
+    uid = normalize_user_id(user_id)
+    if not uid:
+        return False, "用戶代號需為 2–24 位英文字母、數字、底線或連字號"
+
+    # Cap at 30 stocks per user for safety
+    trimmed = dict(list(watchlist.items())[:30])
+
+    try:
+        local_dir = STORE_PATH.parent / "user_watchlists"
+        local_dir.mkdir(parents=True, exist_ok=True)
+        (local_dir / f"{uid}.json").write_text(
+            json.dumps(trimmed, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
+
+    cfg = github_sync_config()
+    if cfg["enabled"]:
+        user_cfg = dict(cfg, path=_user_repo_path(uid, cfg))
+        ok, msg = _push_to_github(trimmed, user_cfg)
+        if ok:
+            return True, f"👤 已保存「{uid}」個人清單"
+        return False, msg
+    return True, f"💾 已保存「{uid}」本機清單"
 
 
 def save_my_watchlist(watchlist: dict[str, str], allow_github_push: bool = True) -> tuple[bool, str]:

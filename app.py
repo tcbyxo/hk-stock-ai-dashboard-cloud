@@ -53,7 +53,10 @@ from watchlist_store import (
     get_admin_pin,
     is_github_sync_enabled,
     load_my_watchlist,
+    load_user_watchlist,
+    normalize_user_id,
     save_my_watchlist,
+    save_user_watchlist,
 )
 
 st.set_page_config(
@@ -93,40 +96,14 @@ def _load_latest_cloud_report_meta() -> dict | None:
 
 # ============================ Session State: Custom Watchlist ============================
 
-def _read_cookie_watchlist() -> str:
-    """Read per-user watchlist cookie directly from Streamlit request context."""
-    try:
-        val = st.context.cookies.get("hk_user_wl", "")
-        return str(val or "").strip()
-    except Exception:
-        return ""
-
-
-def _load_initial_watchlist() -> tuple[dict[str, str], bool]:
-    """Load personal watchlist from URL (?wl=...) or browser cookie, else shared default list."""
-    default_wl = load_my_watchlist()
-    raw_saved = str(st.query_params.get("wl", "")).strip() or _read_cookie_watchlist()
-    if not raw_saved:
-        return default_wl, False
-
-    personal_wl: dict[str, str] = {}
-    for part in raw_saved.split(",")[:30]:
-        norm_t = normalize_ticker(part)
-        if norm_t and norm_t not in personal_wl:
-            personal_wl[norm_t] = (
-                default_wl.get(norm_t)
-                or WATCHLIST.get(norm_t)
-                or resolve_stock_name(norm_t)
-            )
-    if personal_wl:
-        return personal_wl, True
-    return default_wl, False
-
+if "user_profile_id" not in st.session_state:
+    _qp_user = normalize_user_id(str(st.query_params.get("user", "")))
+    st.session_state["user_profile_id"] = _qp_user
 
 if "my_watchlist" not in st.session_state:
-    _init_wl, _is_personal = _load_initial_watchlist()
-    st.session_state["my_watchlist"] = _init_wl
-    st.session_state["using_personal_wl"] = _is_personal
+    _uid_init = st.session_state.get("user_profile_id", "")
+    _user_wl = load_user_watchlist(_uid_init) if _uid_init else None
+    st.session_state["my_watchlist"] = _user_wl if _user_wl is not None else load_my_watchlist()
 
 if "active_ticker" not in st.session_state:
     st.session_state["active_ticker"] = next(iter(st.session_state["my_watchlist"]), "0700.HK")
@@ -137,87 +114,37 @@ def _select_ticker(t: str) -> None:
 
 
 def _can_push_to_github() -> bool:
-    """Allow GitHub writes only if ADMIN_PIN is unset or unlocked in this session."""
+    """Allow shared default GitHub writes only if ADMIN_PIN is unset or unlocked."""
     pin = get_admin_pin()
     if not pin:
         return True
     return bool(st.session_state.get("admin_sync_unlocked", False))
 
 
-def _sync_browser_local_storage() -> None:
-    """
-    Persist each user's personal watchlist directly in their own browser via Cookie
-    (readable directly by Python `st.context.cookies` on next visit, even inside
-    Streamlit Cloud HTTPS iframes) plus localStorage backup.
-    """
-    if st.session_state.pop("clear_local_wl", False):
-        st.html(
-            """
-            <script>
-            try {
-                const isHttps = window.location.protocol === 'https:';
-                const attrs = isHttps ? '; path=/; max-age=0; SameSite=None; Secure' : '; path=/; max-age=0; SameSite=Lax';
-                document.cookie = 'hk_user_wl=' + attrs;
-                localStorage.removeItem('hk_stock_user_wl_v1');
-            } catch (e) {}
-            </script>
-            """,
-            unsafe_allow_javascript=True,
-        )
-        return
-
-    if st.session_state.get("using_personal_wl", False):
-        safe_codes = [
-            k for k in st.session_state.get("my_watchlist", {}).keys()
-            if re.match(r"^[A-Z0-9.\-]{1,16}$", str(k))
-        ]
-        if safe_codes:
-            joined = ",".join(safe_codes)
-            st.html(
-                f"""
-                <script>
-                try {{
-                    const isHttps = window.location.protocol === 'https:';
-                    const attrs = isHttps
-                        ? '; path=/; max-age=31536000; SameSite=None; Secure'
-                        : '; path=/; max-age=31536000; SameSite=Lax';
-                    document.cookie = 'hk_user_wl={joined}' + attrs;
-                    localStorage.setItem('hk_stock_user_wl_v1', '{joined}');
-                }} catch (e) {{}}
-                </script>
-                """,
-                unsafe_allow_javascript=True,
-            )
-
-
 def _persist_watchlist_change(wl: dict[str, str]) -> None:
     """
-    Persist watchlist changes:
-      - Admin unlocked: sync to GitHub (updates shared default + Telegram push).
-      - Regular user (guest): save directly to user's computer (browser localStorage + URL).
+    Persist watchlist changes (zero reliance on browser cookies or localStorage):
+      1. If a user profile ID is active -> save to isolated user_watchlists/<uid>.json on GitHub.
+      2. Else if Admin is unlocked -> save to shared my_watchlist.json (+ Telegram push).
+      3. Else -> session-only preview until user enters their own user ID.
     """
+    uid = st.session_state.get("user_profile_id", "")
+    if uid:
+        ok, msg = save_user_watchlist(uid, wl)
+        st.session_state["wl_sync_notice"] = (ok, msg)
+        return
+
     if is_github_sync_enabled() and _can_push_to_github():
         synced, msg = save_my_watchlist(wl, allow_github_push=True)
-        if "wl" in st.query_params:
-            del st.query_params["wl"]
-        st.session_state["using_personal_wl"] = False
         if msg:
             st.session_state["wl_sync_notice"] = (synced, msg)
     elif is_github_sync_enabled():
-        if wl:
-            st.query_params["wl"] = ",".join(wl.keys())
-        elif "wl" in st.query_params:
-            del st.query_params["wl"]
-        st.session_state["using_personal_wl"] = True
         st.session_state["wl_sync_notice"] = (
-            True,
-            "💾 已自動儲存至你的本機電腦（下次直接開網頁會自動載入，不會影響他人）",
+            False,
+            "🔒 訪客試用中（輸入用戶代號可永久保存）",
         )
     else:
         save_my_watchlist(wl, allow_github_push=False)
-        if wl:
-            st.query_params["wl"] = ",".join(wl.keys())
-        st.session_state["using_personal_wl"] = True
 
 
 def _remove_from_my_watchlist(t: str) -> None:
@@ -228,9 +155,6 @@ def _remove_from_my_watchlist(t: str) -> None:
         _persist_watchlist_change(wl)
         if st.session_state.get("active_ticker") == t:
             st.session_state["active_ticker"] = next(iter(wl), "0700.HK")
-
-
-_sync_browser_local_storage()
 
 
 # ============================ Header & Sidebar ============================
@@ -287,37 +211,62 @@ with st.sidebar:
     # Collapsible sub-menu: Add & Manage custom watchlist (fixed scrollable height)
     with st.expander(f"＋ 管理清單 ({len(my_wl)})", expanded=False):
         admin_pin = get_admin_pin()
-        if is_github_sync_enabled():
-            if admin_pin:
+        active_uid = st.session_state.get("user_profile_id", "")
+
+        # Per-user isolated cloud watchlist (works even with cookies disabled!)
+        if active_uid:
+            st.success(f"👤 個人清單：**{active_uid}**")
+            if st.button("↩️ 登出代號", key="btn_logout_user_wl", width="stretch"):
+                st.session_state["user_profile_id"] = ""
+                if "user" in st.query_params:
+                    del st.query_params["user"]
+                st.session_state["my_watchlist"] = load_my_watchlist()
+                st.session_state["active_ticker"] = next(
+                    iter(st.session_state["my_watchlist"]), "0700.HK"
+                )
+                st.rerun()
+        else:
+            with st.form("user_profile_form", clear_on_submit=False):
+                uid_raw = st.text_input(
+                    "👤 用戶代號",
+                    placeholder="如 peter88",
+                    value="",
+                )
+                if st.form_submit_button("載入個人清單", width="stretch"):
+                    uid_clean = normalize_user_id(uid_raw)
+                    if not uid_clean:
+                        st.error("請輸入 2–24 位英數代號")
+                    else:
+                        st.session_state["user_profile_id"] = uid_clean
+                        st.session_state["admin_sync_unlocked"] = False
+                        st.query_params["user"] = uid_clean
+                        existing = load_user_watchlist(uid_clean)
+                        if existing is not None:
+                            st.session_state["my_watchlist"] = existing
+                            st.session_state["wl_sync_notice"] = (True, f"👤 已載入「{uid_clean}」清單")
+                        else:
+                            cur_wl = dict(st.session_state["my_watchlist"])
+                            ok_s, msg_s = save_user_watchlist(uid_clean, cur_wl)
+                            st.session_state["wl_sync_notice"] = (ok_s, msg_s)
+                        st.session_state["active_ticker"] = next(
+                            iter(st.session_state["my_watchlist"]), "0700.HK"
+                        )
+                        st.rerun()
+
+            if is_github_sync_enabled() and admin_pin:
                 if st.session_state.get("admin_sync_unlocked", False):
-                    st.caption("🔓 管理員已解鎖：增減將自動同步至 GitHub 與 Telegram")
-                    if st.button("🔒 鎖定雲端寫入", key="btn_lock_admin", width="stretch"):
+                    st.caption("🔓 管理員模式（同步公用與推播）")
+                    if st.button("🔒 鎖定管理員", key="btn_lock_admin", width="stretch"):
                         st.session_state["admin_sync_unlocked"] = False
                         st.rerun()
                 else:
-                    st.caption("💾 個人本機儲存模式：增減會自動存在你電腦的瀏覽器內，下次直接開網頁會自動還原（不影響他人）")
-                    if st.session_state.get("using_personal_wl", False):
-                        if st.button("↩️ 清除本機並恢復預設", key="btn_reset_default_wl", width="stretch"):
-                            if "wl" in st.query_params:
-                                del st.query_params["wl"]
-                            st.session_state["clear_local_wl"] = True
-                            st.session_state["my_watchlist"] = load_my_watchlist()
-                            st.session_state["using_personal_wl"] = False
-                            st.session_state["active_ticker"] = next(
-                                iter(st.session_state["my_watchlist"]), "0700.HK"
-                            )
-                            st.rerun()
-                    pin_input = st.text_input("管理員密碼（解鎖同步公用清單）", type="password", key="admin_pin_input")
-                    if st.button("🔓 解鎖管理員同步", key="btn_unlock_admin", width="stretch"):
+                    pin_input = st.text_input("🔐 管理員密碼", type="password", key="admin_pin_input")
+                    if st.button("🔓 解鎖管理員", key="btn_unlock_admin", width="stretch"):
                         if pin_input == admin_pin:
                             st.session_state["admin_sync_unlocked"] = True
                             st.rerun()
                         else:
-                            st.error("密碼不正確")
-            else:
-                st.caption("☁️ GitHub 自動同步已啟用（建議在 Secrets 加上 ADMIN_PIN 防止訪客改動）")
-        else:
-            st.caption("💾 本機模式（設定 GitHub Secrets 後可自動同步雲端）")
+                            st.error("密碼錯誤")
 
         sync_notice = st.session_state.pop("wl_sync_notice", None)
         if sync_notice:
@@ -325,8 +274,8 @@ with st.sidebar:
             (st.success if ok_sync else st.info)(msg_sync)
 
         with st.form("add_custom_stock_form", clear_on_submit=True):
-            add_code = st.text_input("代號（如 02513 / AAPL）", value="")
-            add_alias = st.text_input("名稱（留空自動抓取）", value="")
+            add_code = st.text_input("股票代號", placeholder="如 02513 / AAPL", value="")
+            add_alias = st.text_input("名稱（選填）", value="")
             submitted_add = st.form_submit_button("＋ 加入並分析", type="primary", width="stretch")
             if submitted_add and add_code.strip():
                 norm_t = normalize_ticker(add_code)
@@ -373,13 +322,13 @@ with st.sidebar:
 
         # Export / Import personal watchlist file directly to/from user's computer
         st.download_button(
-            "💾 下載清單備份 (.json)",
+            "💾 匯出清單",
             data=json.dumps(my_wl, ensure_ascii=False, indent=2),
             file_name="my_hk_watchlist.json",
             mime="application/json",
             width="stretch",
         )
-        imp_file = st.file_uploader("📂 從電腦匯入清單 (.json)", type="json", key="import_wl_json")
+        imp_file = st.file_uploader("📂 匯入清單", type="json", key="import_wl_json")
         if imp_file is not None:
             try:
                 loaded_json = json.loads(imp_file.getvalue().decode("utf-8"))
