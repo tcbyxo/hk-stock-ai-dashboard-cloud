@@ -321,32 +321,6 @@ with st.sidebar:
                                 args=(t_item,),
                             )
 
-        # Export / Import personal watchlist file directly to/from user's computer
-        st.download_button(
-            "💾 匯出清單",
-            data=json.dumps(my_wl, ensure_ascii=False, indent=2),
-            file_name="my_hk_watchlist.json",
-            mime="application/json",
-            width="stretch",
-        )
-        imp_file = st.file_uploader("📂 匯入清單", type="json", key="import_wl_json")
-        if imp_file is not None:
-            try:
-                loaded_json = json.loads(imp_file.getvalue().decode("utf-8"))
-                if isinstance(loaded_json, dict) and loaded_json:
-                    cleaned_wl = {
-                        normalize_ticker(str(k)): str(v).strip() or resolve_stock_name(normalize_ticker(str(k)))
-                        for k, v in loaded_json.items()
-                        if normalize_ticker(str(k))
-                    }
-                    if cleaned_wl and cleaned_wl != my_wl:
-                        st.session_state["my_watchlist"] = cleaned_wl
-                        _persist_watchlist_change(cleaned_wl)
-                        st.session_state["active_ticker"] = next(iter(cleaned_wl), "0700.HK")
-                        st.rerun()
-            except Exception as ex:
-                st.error(f"匯入失敗：{ex}")
-
     with st.expander("🔥 熱門港股", expanded=False):
         preset_pick = st.selectbox(
             "選擇熱門港股",
