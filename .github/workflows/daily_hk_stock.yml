@@ -2,15 +2,19 @@ name: HK Stock Cloud Analysis
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [hk_stock_trigger]
+  # Built-in GitHub cron shifted to off-peak minutes (fallback).
+  # Once cron-job.org is configured, you may comment out the 5 lines below to avoid duplicate pushes.
   schedule:
-    # Mon-Fri 09:15 HKT (01:15 UTC) - Pre-market
-    - cron: "15 1 * * 1-5"
-    # Mon-Fri 09:30 HKT (01:30 UTC) - Market open
-    - cron: "30 1 * * 1-5"
-    # Mon-Fri 12:30 HKT (04:30 UTC) - Midday break
-    - cron: "30 4 * * 1-5"
-    # Mon-Fri 16:45 HKT (08:45 UTC) - Post-market close
-    - cron: "45 8 * * 1-5"
+    - cron: "13 1 * * 1-5"   # Mon-Fri 09:13 HKT (01:13 UTC) - Pre-market
+    - cron: "32 1 * * 1-5"   # Mon-Fri 09:32 HKT (01:32 UTC) - Market open
+    - cron: "27 4 * * 1-5"   # Mon-Fri 12:27 HKT (04:27 UTC) - Midday break
+    - cron: "42 8 * * 1-5"   # Mon-Fri 16:42 HKT (08:42 UTC) - Post-market close
+
+concurrency:
+  group: hk-stock-cloud-analysis
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -49,5 +53,6 @@ jobs:
             echo "No report changes to commit."
           else
             git commit -m "chore: update HK stock cloud report ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main
             git push
           fi
