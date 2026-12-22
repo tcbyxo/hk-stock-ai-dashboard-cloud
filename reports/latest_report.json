@@ -1,24 +1,24 @@
 {
-  "generated_at_hkt": "2026-12-22 15:30:42 (UTC+8)",
-  "generated_at_iso": "2026-12-22T15:30:42.246678+08:00",
+  "generated_at_hkt": "2026-12-22 15:51:23 (UTC+8)",
+  "generated_at_iso": "2026-12-22T15:51:23.488798+08:00",
   "hk_indices": [
     {
       "name": "恒生指數",
-      "price": 22236.98,
-      "change": 22.18,
-      "change_pct": 0.1
+      "price": 22224.3,
+      "change": 9.5,
+      "change_pct": 0.04
     },
     {
       "name": "恒生科技指數",
-      "price": 3552.78,
-      "change": -90.0,
-      "change_pct": -2.47
+      "price": 3541.98,
+      "change": -100.8,
+      "change_pct": -2.77
     },
     {
       "name": "國企指數",
-      "price": 7582.93,
-      "change": -20.57,
-      "change_pct": -0.27
+      "price": 7577.44,
+      "change": -26.06,
+      "change_pct": -0.34
     }
   ],
   "stocks": [
@@ -27,26 +27,26 @@
       "name": "智谱",
       "status": "ok",
       "live_quote": {
-        "price": 491.2,
-        "change": -73.8,
-        "change_pct": -13.06,
+        "price": 481.0,
+        "change": -84.0,
+        "change_pct": -14.87,
         "open": 545.0,
         "high": 561.0,
-        "low": 488.8,
+        "low": 479.8,
         "prev_close": 565.0,
-        "volume": 11789775.0,
-        "quote_time": "2026/12/22 15:15:44",
+        "volume": 13131127.0,
+        "quote_time": "2026/12/22 15:36:32",
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
         "last_bar_date": "2026-12-22",
-        "close": 491.2,
-        "change_1d_pct": -13.06,
-        "change_5d_pct": 14.23,
-        "rsi14": 57.2,
-        "ma5": 496.76,
-        "ma20": 399.24,
-        "ma60": 470.867
+        "close": 481.0,
+        "change_1d_pct": -14.87,
+        "change_5d_pct": 11.86,
+        "rsi14": 55.9,
+        "ma5": 494.72,
+        "ma20": 398.73,
+        "ma60": 470.697
       },
       "technical_outlook": {
         "direction": "明確趨向升勢（偏多）",
@@ -60,7 +60,7 @@
         "summary": "綜合各項陰陽燭與技術指標得分為 **+42 分**，整體走勢**趨向偏升**。多頭結構佔優，短線可重點留意下方陽燭支撐位 **448.800** （若回調不破代表買盤承接仍強），上方阻力留意陰燭頂部 **501.500** 及 20 日高位 **569.500**。"
       },
       "ml_1d": {
-        "up_probability_pct": 28.5,
+        "up_probability_pct": 27.3,
         "oos_accuracy_pct": 45.5,
         "samples": 177
       },
@@ -97,40 +97,40 @@
       "name": "宁德时代",
       "status": "ok",
       "live_quote": {
-        "price": 301.2,
-        "change": -4.8,
-        "change_pct": -1.57,
+        "price": 300.2,
+        "change": -5.8,
+        "change_pct": -1.9,
         "open": 309.6,
         "high": 313.4,
-        "low": 300.2,
+        "low": 299.8,
         "prev_close": 306.0,
-        "volume": 1786794.0,
-        "quote_time": "2026/12/22 15:15:48",
+        "volume": 1942194.0,
+        "quote_time": "2026/12/22 15:36:34",
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
         "last_bar_date": "2026-12-22",
-        "close": 301.2,
-        "change_1d_pct": -1.57,
-        "change_5d_pct": 2.1,
-        "rsi14": 40.0,
-        "ma5": 301.16,
-        "ma20": 304.63,
-        "ma60": 369.867
+        "close": 300.2,
+        "change_1d_pct": -1.9,
+        "change_5d_pct": 1.76,
+        "rsi14": 39.6,
+        "ma5": 300.96,
+        "ma20": 304.58,
+        "ma60": 369.85
       },
       "technical_outlook": {
         "direction": "溫和趨向偏跌（謹慎偏淡）",
-        "score": -22,
+        "score": -28,
         "resonance": "日週共振向下（全面逆風）",
         "weekly_candle": "週陽燭",
-        "latest_candle": "陰燭",
+        "latest_candle": "大陰燭",
         "streak": "連陰 1 日",
         "nearest_support": null,
         "nearest_resistance": null,
-        "summary": "綜合得分為 **-22 分**，走勢**輕微趨向偏弱**。上方陰燭阻力位 **400.000** 仍具壓制力，下方關注陽燭支撐位 **304.000** 能否守住，以判斷會否止跌回穩。"
+        "summary": "綜合得分為 **-28 分**，走勢**輕微趨向偏弱**。上方陰燭阻力位 **400.000** 仍具壓制力，下方關注陽燭支撐位 **286.400** 能否守住，以判斷會否止跌回穩。"
       },
       "ml_1d": {
-        "up_probability_pct": 75.3,
+        "up_probability_pct": 75.7,
         "oos_accuracy_pct": 38.1,
         "samples": 337
       },
@@ -167,24 +167,24 @@
       "name": "A南方国指备兑",
       "status": "ok",
       "live_quote": {
-        "price": 6.18,
-        "change": 0.0,
-        "change_pct": 0.0,
+        "price": 6.175,
+        "change": -0.005,
+        "change_pct": -0.08,
         "open": 6.18,
         "high": 6.195,
         "low": 6.165,
         "prev_close": 6.18,
-        "volume": 3078600.0,
-        "quote_time": "2026/12/22 15:13:53",
+        "volume": 3445800.0,
+        "quote_time": "2026/12/22 15:34:51",
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
         "last_bar_date": "2026-12-22",
-        "close": 6.18,
-        "change_1d_pct": 0.64,
-        "change_5d_pct": 0.41,
-        "rsi14": 53.9,
-        "ma5": 6.13,
+        "close": 6.175,
+        "change_1d_pct": 0.56,
+        "change_5d_pct": 0.32,
+        "rsi14": 53.4,
+        "ma5": 6.129,
         "ma20": 6.09,
         "ma60": 6.254
       },
@@ -200,7 +200,7 @@
         "summary": "綜合得分為 **+24 分**，走勢**輕微趨向偏升**但尚未全面單邊爆發。若能放量企穩於陰燭阻力位 **6.371** 之上，有望進一步打開上升空間；反之若失守陽燭支撐位 **6.003**，則有機會重回區間震盪。"
       },
       "ml_1d": {
-        "up_probability_pct": 51.3,
+        "up_probability_pct": 52.3,
         "oos_accuracy_pct": 50.0,
         "samples": 179
       },
