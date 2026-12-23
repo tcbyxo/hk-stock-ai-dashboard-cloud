@@ -1,6 +1,6 @@
 {
-  "generated_at_hkt": "2026-12-23 19:40:23 (UTC+8)",
-  "generated_at_iso": "2026-12-23T19:40:23.930516+08:00",
+  "generated_at_hkt": "2026-12-24 00:00:29 (UTC+8)",
+  "generated_at_iso": "2026-12-24T00:00:29.328463+08:00",
   "hk_indices": [
     {
       "name": "恒生指數",
@@ -39,30 +39,30 @@
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
-        "last_bar_date": "2026-12-23",
-        "close": 452.6,
-        "change_1d_pct": -6.95,
-        "change_5d_pct": 2.44,
-        "rsi14": 52.2,
-        "ma5": 497.96,
-        "ma20": 408.08,
-        "ma60": 467.963
+        "last_bar_date": "2026-12-22",
+        "close": 486.4,
+        "change_1d_pct": -13.91,
+        "change_5d_pct": 13.12,
+        "rsi14": 56.6,
+        "ma5": 495.8,
+        "ma20": 399.0,
+        "ma60": 470.787
       },
       "technical_outlook": {
-        "direction": "溫和趨向偏升（謹慎看多）",
-        "score": 20,
+        "direction": "明確趨向升勢（偏多）",
+        "score": 42,
         "resonance": "週線偏淡、日線反彈（逆勢反彈）",
         "weekly_candle": "週陰燭",
-        "latest_candle": "陰燭",
-        "streak": "連陰 2 日",
+        "latest_candle": "大陰燭",
+        "streak": "連陰 1 日",
         "nearest_support": null,
         "nearest_resistance": null,
-        "summary": "綜合得分為 **+20 分**，走勢**輕微趨向偏升**但尚未全面單邊爆發。若能放量企穩於陰燭阻力位 **461.000** 之上，有望進一步打開上升空間；反之若失守陽燭支撐位 **448.800**，則有機會重回區間震盪。"
+        "summary": "綜合各項陰陽燭與技術指標得分為 **+42 分**，整體走勢**趨向偏升**。多頭結構佔優，短線可重點留意下方陽燭支撐位 **448.800** （若回調不破代表買盤承接仍強），上方阻力留意陰燭頂部 **501.500** 及 20 日高位 **569.500**。"
       },
       "ml_1d": {
-        "up_probability_pct": 17.6,
+        "up_probability_pct": 25.8,
         "oos_accuracy_pct": 45.5,
-        "samples": 178
+        "samples": 177
       },
       "news": [
         {
@@ -109,30 +109,30 @@
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
-        "last_bar_date": "2026-12-23",
-        "close": 304.0,
-        "change_1d_pct": 1.13,
-        "change_5d_pct": 2.15,
-        "rsi14": 41.9,
-        "ma5": 302.32,
-        "ma20": 305.02,
-        "ma60": 366.847
+        "last_bar_date": "2026-12-22",
+        "close": 300.6,
+        "change_1d_pct": -1.76,
+        "change_5d_pct": 1.9,
+        "rsi14": 39.8,
+        "ma5": 301.04,
+        "ma20": 304.6,
+        "ma60": 369.857
       },
       "technical_outlook": {
-        "direction": "橫行拉鋸（震盪待變）",
-        "score": -11,
-        "resonance": "日週拉鋸震盪（方向待定）",
+        "direction": "溫和趨向偏跌（謹慎偏淡）",
+        "score": -28,
+        "resonance": "日週共振向下（全面逆風）",
         "weekly_candle": "週陽燭",
-        "latest_candle": "陰燭",
-        "streak": "連陰 2 日",
+        "latest_candle": "大陰燭",
+        "streak": "連陰 1 日",
         "nearest_support": null,
         "nearest_resistance": null,
-        "summary": "綜合得分為 **-11 分**，目前屬於**多空拉鋸／橫行整固格局**，方向未算明朗。建議密切留意區間突破方向：向上放量突破陰燭阻力位 **400.000** 會趨向轉強；向下跌穿陽燭支撐位 **304.000** 則會趨向轉弱。"
+        "summary": "綜合得分為 **-28 分**，走勢**輕微趨向偏弱**。上方陰燭阻力位 **400.000** 仍具壓制力，下方關注陽燭支撐位 **286.400** 能否守住，以判斷會否止跌回穩。"
       },
       "ml_1d": {
-        "up_probability_pct": 63.1,
-        "oos_accuracy_pct": 39.3,
-        "samples": 338
+        "up_probability_pct": 75.4,
+        "oos_accuracy_pct": 38.1,
+        "samples": 337
       },
       "news": [
         {
@@ -179,34 +179,39 @@
         "source": "騰訊財經免費報價"
       },
       "daily_summary": {
-        "last_bar_date": "2026-12-23",
-        "close": 6.22,
-        "change_1d_pct": 0.65,
-        "change_5d_pct": 1.39,
-        "rsi14": 57.5,
-        "ma5": 6.147,
-        "ma20": 6.103,
-        "ma60": 6.25
+        "last_bar_date": "2026-12-22",
+        "close": 6.18,
+        "change_1d_pct": 0.64,
+        "change_5d_pct": 0.41,
+        "rsi14": 53.9,
+        "ma5": 6.13,
+        "ma20": 6.09,
+        "ma60": 6.254
       },
       "technical_outlook": {
         "direction": "溫和趨向偏升（謹慎看多）",
-        "score": 28,
-        "resonance": "日週拉鋸震盪（方向待定）",
-        "weekly_candle": "週陽燭",
+        "score": 24,
+        "resonance": "週線偏淡、日線反彈（逆勢反彈）",
+        "weekly_candle": "週十字星",
         "latest_candle": "十字星",
-        "streak": "十字星 4 日",
+        "streak": "十字星 3 日",
         "nearest_support": null,
         "nearest_resistance": null,
-        "summary": "綜合得分為 **+28 分**，走勢**輕微趨向偏升**但尚未全面單邊爆發。若能放量企穩於陰燭阻力位 **6.371** 之上，有望進一步打開上升空間；反之若失守陽燭支撐位 **6.247**，則有機會重回區間震盪。"
+        "summary": "綜合得分為 **+24 分**，走勢**輕微趨向偏升**但尚未全面單邊爆發。若能放量企穩於陰燭阻力位 **6.371** 之上，有望進一步打開上升空間；反之若失守陽燭支撐位 **6.003**，則有機會重回區間震盪。"
       },
       "ml_1d": {
-        "up_probability_pct": 52.6,
-        "oos_accuracy_pct": 51.1,
-        "samples": 180
+        "up_probability_pct": 51.4,
+        "oos_accuracy_pct": 50.0,
+        "samples": 179
       },
       "news": [
         {
           "title": "南方東英國指備兌認購期權主動型ETF (2802) | 上市公司專訪(2026-02-05) - 香港電台新聞網",
+          "source": "Google News HK",
+          "published": ""
+        },
+        {
+          "title": "Ａ南方國指備兌 (2802.HK) 股價、新聞、報價和記錄 - Yahoo 財經",
           "source": "Google News HK",
           "published": ""
         },
@@ -222,11 +227,6 @@
         },
         {
           "title": "Ａ南方國指備兌 (2802.HK) 估值方法和財務統計數據 - Yahoo 財經",
-          "source": "Google News HK",
-          "published": ""
-        },
-        {
-          "title": "Ａ南方國指備兌 (2802.HK) 公司概況及事件 - Yahoo 財經",
           "source": "Google News HK",
           "published": ""
         }
