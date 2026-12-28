@@ -1,6 +1,6 @@
 # 港股雲端定時分析報告
 
-- **更新時間（香港時間）**：`2026-12-28 16:46:19 (UTC+8)`
+- **更新時間（香港時間）**：`2026-12-28 21:27:55 (UTC+8)`
 - **備註**：研究及資訊參考用途，不構成任何投資建議。
 
 ## 大市主要指數
@@ -25,9 +25,9 @@
 - **走勢總結**：綜合得分為 **-13 分**，走勢**輕微趨向偏弱**。上方陰燭阻力位 **391.200** 仍具壓制力，下方關注陽燭支撐位 **303.000** 能否守住，以判斷會否止跌回穩。
 - **最新陰陽燭**：大陰燭（連陰 1 日）｜週線：週陰燭
 - **最新相關新聞／公告**：
+  - [Google News HK] 智譜（2513.HK）| 智譜股價如坐過山車？從晶片限制探底到模型催化反彈 - www.fsmglobal.hk
   - [Simply Wall St.] 3 AI Infrastructure Stocks Retail Investors Are Watching After The Anthropic IPO
   - [Investing.com] Anthropic IPO: What do these Chinese stocks say about about frontier AI listings?
-  - [Investing.com] ZAI vs. MiniMax: Which Chinese AI lab looks better placed amid growing headwinds?
 
 ### 3750.HK — 宁德时代
 - **走勢總結**：綜合得分為 **-31 分**，走勢**輕微趨向偏弱**。上方陰燭阻力位 **400.000** 仍具壓制力，下方關注陽燭支撐位 **286.400** 能否守住，以判斷會否止跌回穩。

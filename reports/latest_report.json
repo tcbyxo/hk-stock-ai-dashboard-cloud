@@ -1,6 +1,6 @@
 {
-  "generated_at_hkt": "2026-12-28 16:46:19 (UTC+8)",
-  "generated_at_iso": "2026-12-28T16:46:19.364924+08:00",
+  "generated_at_hkt": "2026-12-28 21:27:55 (UTC+8)",
+  "generated_at_iso": "2026-12-28T21:27:55.068743+08:00",
   "hk_indices": [
     {
       "name": "恒生指數",
@@ -66,6 +66,11 @@
       },
       "news": [
         {
+          "title": "智譜（2513.HK）| 智譜股價如坐過山車？從晶片限制探底到模型催化反彈 - www.fsmglobal.hk",
+          "source": "Google News HK",
+          "published": ""
+        },
+        {
           "title": "3 AI Infrastructure Stocks Retail Investors Are Watching After The Anthropic IPO",
           "source": "Simply Wall St.",
           "published": ""
@@ -82,11 +87,6 @@
         },
         {
           "title": "Nvidia China access restrictions: these stocks are most exposed",
-          "source": "Investing.com",
-          "published": ""
-        },
-        {
-          "title": "China AI stocks tumble as Nvidia fallout fuels fears of tighter U.S. chip curbs",
           "source": "Investing.com",
           "published": ""
         }
